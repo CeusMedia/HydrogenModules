@@ -16,14 +16,12 @@ use CeusMedia\HydrogenFramework\Environment\Web as WebEnvironment;
 use CeusMedia\HydrogenFramework\View\Helper\Content as ContentHelper;
 use CeusMedia\Mail\Address as Address;
 use CeusMedia\Mail\Message as MailMessage;
-use CeusMedia\Mail\Transport\Local as LocalMailTransport;
-use CeusMedia\Mail\Transport\SMTP as SmtpMailTransport;
 use CeusMedia\TemplateEngine\Template;
 
 /**
  *	Abstract mail class.
- *	Prepares mail and mail transport object.
- *	Sends generated mail using configured mail transport.
+ *	Generates mail message, but does not send it.
+ *	Sending is done by Logic_Mail (sendMail, handleMail) or Logic_Mail_Queue using Logic_Mail_Sender.
  *	Attention: This class needs to be extended by method generate().
  */
 abstract class Mail_Abstract
@@ -50,9 +48,6 @@ abstract class Mail_Abstract
 
 	/** @var		HtmlPage $page			Empty page object for HTML mails */
 	protected HtmlPage $page;
-
-	/** @var		SmtpMailTransport|LocalMailTransport	$transport		Mail transport object, build on construction */
-	protected SmtpMailTransport|LocalMailTransport $transport;
 
 //	/** @var		View 					$view			General view instance */
 //	protected View $view;
@@ -122,8 +117,11 @@ abstract class Mail_Abstract
 	public function __construct( Environment $env, array $data = [], ?string $language = NULL )
 	{
 		$envClone	= clone( $env );
-		if( NULL !== $language && $envClone->getLanguage()->getLanguage() !== $language )
-			$envClone->getLanguage()->setLanguage( $language );
+		if( NULL !== $language && $env->getLanguage()->getLanguage() !== $language ){
+			$languageClone	= clone( $env->getLanguage() );											//  own language object, since env clone is shallow ...
+			$languageClone->setLanguage( $language );												//  ... so switching language will not affect given environment
+			$envClone->set( 'language', $languageClone );
+		}
 
 		$this->setEnv( $envClone );
 		$this->modelTemplate	= new Model_Mail_Template( $envClone );
@@ -145,7 +143,6 @@ abstract class Mail_Abstract
 			throw new RuntimeException( 'Mailing requires "app.base.url" to be set in application base config file' );
 		$this->page->setBaseHref( $this->baseUrl );
 
-		$this->initTransport();
 		$this->mail->addHeaderPair( 'X-Auto-Response-Suppress', 'All' );
 		$this->mail->setSender( $this->options->get( 'sender.system' ) );
 		$this->data		= $data;
@@ -160,13 +157,8 @@ abstract class Mail_Abstract
 	 */
 	public function __sleep()
 	{
-		return ['mail', 'page'/*, 'logicMail'/*, 'transport', 'options'*/];
+		return ['mail', 'page'];
 	}
-
-/*	public function __wakeup(){
-		return $this->initTransport();
-		$this->logicMail		= $this->env->getLogic()->get( 'Mail' );
-	}*/
 
 	/**
 	 * @param		string			$filePath
@@ -250,14 +242,14 @@ abstract class Mail_Abstract
 	}
 
 	/**
+	 *	Does nothing anymore, since mail objects do not hold a transport.
 	 *	@param		bool		$verbose
 	 *	@return		static
-	 *	@throws		ReflectionException			if mail logic construction failed
-	 *	@throws		NotSupportedException		if configured transport type is invalid
+	 *	@deprecated	transport is handled by Logic_Mail_Sender, use its method setVerbose for verbose mode
+	 *	@todo		remove in next major version
 	 */
 	public function initTransport( bool $verbose = FALSE ): static
 	{
-		$this->transport	= Logic_Mail_Transporter::getInstance( $this->env )->getTransportByConfig( $verbose );
 		return $this;
 	}
 
@@ -271,7 +263,11 @@ abstract class Mail_Abstract
 	 *	@throws		RuntimeException		If message has no mail receivers
 	 *	@throws		RuntimeException		If message has no mail body parts
 	 *	@throws		RuntimeException		If connection to SMTP server failed
-	 *	@throws		RuntimeException		If sending mail failed
+	 *	@throws		RuntimeException		If sending mail failed or has been rejected
+	 *	@throws		ReflectionException
+	 *	@throws		NotSupportedException	If configured transport type is invalid
+	 *	@deprecated	use Logic_Mail::sendMail or Logic_Mail::handleMail instead
+	 *	@todo		remove in next major version
 	 */
 	public function sendTo( object|array $user ): bool
 	{
@@ -279,7 +275,8 @@ abstract class Mail_Abstract
 			$user	= (object) $user;
 		if( empty( $user->email ) )
 			throw new DataMissingException( 'User object invalid: no email address' );
-		return $this->sendToAddress( $user->email );
+		Logic_Mail_Sender::getInstance( $this->env )->send( $this, $user );
+		return TRUE;
 	}
 
 	/**
@@ -292,7 +289,11 @@ abstract class Mail_Abstract
 	 *	@throws		RuntimeException	If message has no mail receivers
 	 *	@throws		RuntimeException	If message has no mail body parts
 	 *	@throws		RuntimeException	If connection to SMTP server failed
-	 *	@throws		RuntimeException	If sending mail failed
+	 *	@throws		RuntimeException	If sending mail failed or has been rejected
+	 *	@throws		ReflectionException
+	 *	@throws		NotSupportedException	If configured transport type is invalid
+	 *	@deprecated	use Logic_Mail::sendMail or Logic_Mail::handleMailToUser instead
+	 *	@todo		remove in next major version
 	 */
 	public function sendToUser( Entity_User $user ): bool
 	{
@@ -313,19 +314,15 @@ abstract class Mail_Abstract
 	 *	@throws		RuntimeException			If message has no mail receivers
 	 *	@throws		RuntimeException			If message has no mail body parts
 	 *	@throws		RuntimeException			If connection to SMTP server failed
-	 *	@throws		RuntimeException			If sending mail failed
+	 *	@throws		RuntimeException			If sending mail failed or has been rejected
+	 *	@throws		NotSupportedException		If configured transport type is invalid
+	 *	@deprecated	use Logic_Mail::sendMail with user ID instead
+	 *	@todo		remove in next major version
 	 */
 	public function sendToUserId( int|string $userId ): bool
 	{
-		if( !$this->env->getModules()->has( 'Resource_Users' ) )
-			throw new RuntimeException( 'Module "Resource_Users" is not installed' );
-
-		/** @var ?Entity_User $user */
-		$user	= ( new Model_User( $this->env ) )->get( $userId );
-		if( NULL === $user )
-			throw new RuntimeException( 'User with ID '.$userId.' is not existing' );
-
-		return $this->sendTo( $user );
+		Logic_Mail_Sender::getInstance( $this->env )->send( $this, $userId );
+		return TRUE;
 	}
 
 	public function setToBeSentAt( DateTime|int $toBeSentAt ): static
@@ -746,13 +743,16 @@ abstract class Mail_Abstract
 	 *	@throws		RuntimeException	if message has no mail receivers
 	 *	@throws		RuntimeException	if message has no mail body parts
 	 *	@throws		RuntimeException	if connection to SMTP server failed
-	 *	@throws		RuntimeException	if sending mail failed
-	 *	@todo		Notwendigkeit dieser Methode prüfen.
+	 *	@throws		RuntimeException	if sending mail failed or has been rejected
+	 *	@throws		ReflectionException
+	 *	@throws		NotSupportedException	if configured transport type is invalid
+	 *	@deprecated	use Logic_Mail::sendMail instead
+	 *	@todo		remove in next major version
 	 */
 	protected function sendToAddress( Address|string $email ): bool
 	{
-		$this->mail->addRecipient( $email );
-		$this->transport->send( $this->mail, TRUE );
+		$address	= $email instanceof Address ? $email->getAddress() : $email;
+		Logic_Mail_Sender::getInstance( $this->env )->send( $this, (object) ['email' => $address] );
 		return TRUE;
 	}
 

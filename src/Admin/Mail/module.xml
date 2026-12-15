@@ -5,7 +5,7 @@
 	<title>Admin: Mail</title>
 	<description/>
 	<category>Administration</category>
-	<version>1.0.6</version>
+	<version>1.0.8</version>
 	<log version="0.1">Initial prototype.</log>
 	<log version="0.2">Extracted parts of mail resource module to form this module.</log>
 	<log version="0.3">Finished migration to own module.</log>
@@ -74,6 +74,8 @@
 	<log version="1.0.4">Add more bulk actions in queue list.</log>
 	<log version="1.0.5">Provide autocomplete email filter in queue.</log>
 	<log version="1.0.6">Extract hard-coded texts to locales (de, en) and complete English locales.</log>
+	<log version="1.0.7">Send test mail via mail logic instead of mail object.</log>
+	<log version="1.0.8">Fix sending queue and cancelling mails: skip aborted, failed and future mails, allow cancelling paused mails.</log>
 	<company site="https://ceusmedia.de/">Ceus Media</company>
 	<author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
 	<license source="https://www.gnu.org/licenses/gpl-3.0.txt">GPL 3</license>

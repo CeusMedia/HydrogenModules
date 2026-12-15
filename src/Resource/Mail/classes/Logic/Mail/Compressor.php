@@ -100,11 +100,14 @@ class Logic_Mail_Compressor extends Logic
 			$mail->objectSerial	= static::decompressString( $mail->object, $method );
 		}
 
+		$creation	= FALSE;
 		try{
-			$creation		= unserialize( $mail->objectSerial );
-			$mail->objectInstance	= $creation;
+			$creation	= @unserialize( $mail->objectSerial );										//  does not throw on failure, but returns FALSE or incomplete class object
 		}
-		catch( Throwable ){
+		catch( Throwable ){}																		//  ... unless an error handler converts warnings to exceptions
+		if( $creation instanceof Mail_Abstract )
+			$mail->objectInstance	= $creation;
+		else{																						//  fallback: recreate mail object from raw mail
 			try{
 				static::decompressMailRaw( $mail );
 				$class	= new ReflectionClass( $mail->mailClass );
@@ -169,10 +172,10 @@ class Logic_Mail_Compressor extends Logic
 					throw new ConversionException( 'Decompression (GZIP) failed' );
 				return $result;
 			case Model_Mail::COMPRESSION_BASE64:
-				$result	= base64_decode( $string );
+				$result	= base64_decode( $string, TRUE );
 				if( FALSE === $result )
 					throw new ConversionException( 'Decoding (Base64) failed' );
-				return base64_decode( $string );
+				return $result;
 			case Model_Mail::COMPRESSION_NONE:
 			default:
 				return $string;
@@ -195,11 +198,16 @@ class Logic_Mail_Compressor extends Logic
 			if( empty( $mail->object ) )
 				throw new DataMissingException( 'No raw (compressed) mail object serial available' );
 
-			$mail->compression	= Model_Mail::COMPRESSION_BASE64;
-			if( str_starts_with( $mail->object, "BZ" ) )										//  BZIP compression detected
+			$object				= $mail->object;
+			$mail->compression	= Model_Mail::COMPRESSION_BASE64;									//  fallback, as before
+			if( str_starts_with( $object, 'BZh' ) )												//  BZIP compression detected by magic bytes
 				$mail->compression	= Model_Mail::COMPRESSION_BZIP;
-			else if( str_starts_with( $mail->object, "GZ" ) )									//  GZIP compression detected
-				$mail->compression	=  Model_Mail::COMPRESSION_GZIP;
+			else if( str_starts_with( $object, 'O:' ) )											//  plain serial of object
+				$mail->compression	= Model_Mail::COMPRESSION_NONE;
+			else if( FALSE !== base64_decode( $object, TRUE ) )									//  only Base64 characters
+				$mail->compression	= Model_Mail::COMPRESSION_BASE64;
+			else if( static::canGzip() && FALSE !== @gzinflate( $object ) )						//  GZIP (raw deflate) has no magic bytes, so try to inflate
+				$mail->compression	= Model_Mail::COMPRESSION_GZIP;
 		}
 		return $mail->compression;
 	}

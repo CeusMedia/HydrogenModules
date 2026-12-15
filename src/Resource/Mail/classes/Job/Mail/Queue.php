@@ -10,7 +10,7 @@ class Job_Mail_Queue extends Job_Abstract
 
 	public function countQueuedMails(): void
 	{
-		$countNew		= $this->logic->countQueue( ['status' => Model_Mail::STATUS_NEW, 'toBeSentAt' < time()] );
+		$countNew		= $this->logic->countQueue( ['status' => Model_Mail::STATUS_NEW, 'toBeSentAt' => '< '.time()] );
 		$countRetry		= $this->logic->countQueue( ['status' => Model_Mail::STATUS_RETRY] );
 		$this->out( sprintf( "%d mails to send, %d mail to retry.", $countNew, $countRetry ) );
 	}
@@ -25,8 +25,10 @@ class Job_Mail_Queue extends Job_Abstract
 		$limit		= (integer) $this->options->get( 'queue.job.limit' );
 		set_time_limit( ( 5 + $sleep ) * $limit + 10 );
 
-		if( !$this->dryMode )
+		if( !$this->dryMode ){
+			$this->logic->resetStuckMails( (int) $this->options->get( 'retry.delay' ) );		//  mails left in status SENDING by stopped job runs
 			$this->logic->abortMailsWithTooManyAttempts();
+		}
 
 		$counter	= 0;
 		$listSent	= [];
@@ -40,7 +42,7 @@ class Job_Mail_Queue extends Job_Abstract
 			'attemptedAt'	=> '< '.( time() - $this->options->get( 'retry.delay' ) ),
 		];
 		$orders		= [
-			'status'	=> 'ASC',		//  order: NEW, RETRY
+			'status'	=> 'DESC',		//  order: NEW (0), RETRY (-1)
 			'priority'	=> 'DESC',		//  order: HIGHEST, HIGH, DEFAULT, LOW, LOWEST
 			'mailId'	=> 'ASC'		//  FIFO
 		];
@@ -59,17 +61,17 @@ class Job_Mail_Queue extends Job_Abstract
 			if( $counter > 0 && $sleep > 0 )
 				$sleep >= 1 ? sleep( $sleep ) : usleep( $sleep * 1000 * 1000 );
 			$mails	= $this->logic->getQueuedMails( $conditions, $orders, [0, 1] );
-			if( $mails && $mail = array_pop( $mails ) ){
-				$counter++;
-				try{
-					if( !$this->dryMode )
-						$this->logic->sendQueuedMail( $mail->mailId );
-					$listSent[]	= (int) $mail->mailId;
-				}
-				catch( Exception $e ){
-					$this->logError( $e->getMessage() );
-					$listFailed[]	= (int) $mail->mailId;
-				}
+			$mail	= array_pop( $mails );
+			if( NULL === $mail )																//  no more mails, e.g. sent by parallel job run
+				break;
+			$counter++;
+			try{
+				$this->logic->sendQueuedMail( $mail->mailId );
+				$listSent[]	= (int) $mail->mailId;
+			}
+			catch( Exception $e ){
+				$this->logError( $e->getMessage() );
+				$listFailed[]	= (int) $mail->mailId;
 			}
 		}
 		$status	= Entity_Job_Result::STATUS_SUCCESS;

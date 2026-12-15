@@ -13,9 +13,6 @@ class Mail_Test extends Mail_Abstract
 	 */
 	public function generate(): static
 	{
-		if( isset( $this->data['verbose'] ) && is_bool( $this->data['verbose'] ) )
-			$this->transport->setVerbose( $this->data['verbose'] );
-
 		$data		= new Dictionary( $this->data );
 		$subject	= $data->get( 'subject', 'Test' );
 		$text		= $data->get( 'text', $this->renderText() );

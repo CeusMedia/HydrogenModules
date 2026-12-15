@@ -17,19 +17,13 @@ use CeusMedia\Mail\Transport\SMTP as SmtpMailTransport;
 
 class Logic_Mail_Transporter extends Logic
 {
-	protected Logic_Mail $logicMail;
-
 	/**
 	 *	@param		bool		$verbose
 	 *	@return		object
-	 *	@throws		ReflectionException			if mail logic construction failed
 	 *	@throws		NotSupportedException		if configured transport type is invalid
 	 */
 	public function getTransportByConfig( bool $verbose = FALSE ): object
 	{
-		if( empty( $this->logicMail ) )
-			$this->logicMail	= Logic_Mail::getInstance( $this->env );
-
 		/** @var Dictionary $options */
 		$options	= $this->env->getConfig()->getAll( 'module.resource_mail.transport.', TRUE );
 		$type		= strtolower( $options->get( 'type' ) );

@@ -18,8 +18,9 @@ This job will copy the raw mails to the configured IMAP folder
 and will **REMOVE** the origin database entity.
 ]]></description>
     <category>Resource</category>
-    <version>0.1</version>
+    <version>0.1.1</version>
     <log version="0.1">Initial prototype.</log>
+    <log version="0.1.1">Fix transfer job: use shared mail logic, remove each mail right after upload instead of using a transaction.</log>
     <company site="https://ceusmedia.de/">Ceus Media</company>
     <author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
     <license source="https://www.gnu.org/licenses/gpl-3.0.txt">GPL 3</license>

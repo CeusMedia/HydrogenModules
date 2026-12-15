@@ -27,11 +27,12 @@ class Logic_Mail extends Logic
 	public const LIBRARY_MAIL_V2		= 4;
 
 	protected Logic_Mail_Queue $queue;
+	protected Logic_Mail_Sender $sender;
 	protected Logic_Mail_Attacher $attacher;
 	protected Model_Mail_Template $modelTemplate;
 	protected Dictionary $options;
 
-	/** @var array<int,Entity_Mail_Template> $detectedTemplates */
+	/** @var array<string,Entity_Mail_Template> $detectedTemplates	Map of detected templates by preferred template ID and frontend flag */
 	protected array $detectedTemplates	= [];
 
 	/**
@@ -40,6 +41,16 @@ class Logic_Mail extends Logic
 	public function abortMailsWithTooManyAttempts(): int
 	{
 		return $this->queue->abortMailsWithTooManyAttempts();
+	}
+
+	/**
+	 *	Resets mails, which are in status SENDING for too long, to status RETRY.
+	 *	@param		int			$timeout		Seconds after last attempt a mail is considered as stuck
+	 *	@return		int			Number of reset mails
+	 */
+	public function resetStuckMails( int $timeout ): int
+	{
+		return $this->queue->resetStuckMails( $timeout );
 	}
 
 	public function appendRegisteredAttachments( Mail_Abstract $mail, string $language ): int
@@ -142,8 +153,9 @@ class Logic_Mail extends Logic
 	 */
 	public function detectTemplateToUse( int $preferredTemplateId = 0, bool $considerFrontend = FALSE, bool $strict = TRUE ): ?Entity_Mail_Template
 	{
-		if( array_key_exists( $preferredTemplateId, $this->detectedTemplates ) )
-			return $this->detectedTemplates[$preferredTemplateId];
+		$cacheKey	= $preferredTemplateId.':'.( $considerFrontend ? 1 : 0 );
+		if( array_key_exists( $cacheKey, $this->detectedTemplates ) )
+			return $this->detectedTemplates[$cacheKey];
 
 		$defaultFromMailModule	= $this->options->get( 'template' );
 		$defaultFromDatabase	= $this->modelTemplate->getByIndex( 'status', Model_Mail_Template::STATUS_ACTIVE, [], ['mailTemplateId'] );
@@ -187,7 +199,7 @@ class Logic_Mail extends Logic
 		$detectedTemplateId	= array_pop( $templateIds );
 		/** @var Entity_Mail_Template $template */
 		$template			= $this->modelTemplate->get( $detectedTemplateId );
-		$this->detectedTemplates[$detectedTemplateId]	= $template;
+		$this->detectedTemplates[$cacheKey]	= $template;
 		return $template;
 	}
 
@@ -213,17 +225,7 @@ class Logic_Mail extends Logic
 	 */
 	public function checkReceiver( int|string|object $receiver ): object
 	{
-		if( is_integer( $receiver ) || is_string( $receiver ) ){
-			$model		= new Model_User( $this->env );
-			$receiver	= $model->get( $receiver );
-		}
-		if( !is_object( $receiver ) )
-			throw new InvalidArgumentException( 'Receiver is neither an object nor an ID' );
-
-		if( empty( $receiver->email ) )
-			throw new InvalidArgumentException( 'Receiver object is missing "email"' );
-
-		return $receiver;
+		return $this->sender->resolveReceiver( $receiver );
 	}
 
 	/**
@@ -460,8 +462,9 @@ class Logic_Mail extends Logic
 	 *	Send prepared mail right now.
 	 *	@access		public
 	 *	@param		Mail_Abstract	$mail			Mail to be sent
-	 *	@param		integer|object	$receiver		User ID or data object of receiver (must have member 'email', should have 'userId' and 'username')
+	 *	@param		integer|string|object	$receiver		User ID or data object of receiver (must have member 'email', should have 'userId' and 'username')
 	 *	@return		boolean							TRUE if success
+	 *	@throws		RuntimeException				If receiver is given as ID but module Resource_Users is not installed
 	 *	@throws		InvalidArgumentException		If receiver is neither an object nor an ID
 	 *	@throws		InvalidArgumentException		If receiver object is missing "email"
 	 *	@throws		ReflectionException				If mail logic construction failed
@@ -470,17 +473,12 @@ class Logic_Mail extends Logic
 	 *	@throws		RuntimeException				if message has no mail receivers
 	 *	@throws		RuntimeException				if message has no mail body parts
 	 *	@throws		RuntimeException				if connection to SMTP server failed
-	 *	@throws		RuntimeException				if sending mail failed
+	 *	@throws		RuntimeException				if sending mail failed or has been rejected
 	 */
-	public function sendMail( Mail_Abstract $mail, int|object $receiver ): bool
+	public function sendMail( Mail_Abstract $mail, int|string|object $receiver ): bool
 	{
-		$receiver	= $this->checkReceiver( $receiver );
-		$mail->setEnv( $this->env );																//  override serialized environment
-		$mail->initTransport();																		//  override serialized mail transfer
-
-		if( $receiver instanceof Entity_User )
-			return $mail->sendToUser( $receiver );
-		return $mail->sendTo( $receiver );
+		$this->sender->send( $mail, $receiver );
+		return TRUE;
 	}
 
 	/**
@@ -488,9 +486,12 @@ class Logic_Mail extends Logic
 	 *	Calls hook Mail::onSent (with mail ID as payload) after mail has given to transport.
 	 *	@access		public
 	 *	@param		Entity_Mail|int|string		$mailObjectOrId
-	 *	@param		boolean			$forceResent	Flag: send mail again although last attempt was successful
+	 *	Only mails in status NEW or RETRY will be sent, unless forced.
+	 *	@param		boolean			$forceResent	Flag: send mail in any status, e.g. again although last attempt was successful
 	 *	@return		boolean
-	 *	@throws		RuntimeException			if mail already has been sent or enqueued
+	 *	@throws		OutOfRangeException			if mail ID is not existing
+	 *	@throws		RuntimeException			if mail is not in status NEW or RETRY and sending is not forced
+	 *	@throws		RuntimeException			if decompression or sending failed, mail is set to status RETRY then
 	 *	@todo		use logging on exception (=sending mail failed)
 	 *	@throws		ReflectionException
 	 */
@@ -541,8 +542,9 @@ class Logic_Mail extends Logic
 	 */
 	protected function __onInit(): void
 	{
-		$this->queue			= Logic_Mail_Queue::getInstance( $this->env );
-		$this->attacher			= Logic_Mail_Attacher::getInstance( $this->env );
+		$this->queue	= Logic_Mail_Queue::getInstance( $this->env );
+		$this->sender	= Logic_Mail_Sender::getInstance( $this->env );
+		$this->attacher	= Logic_Mail_Attacher::getInstance( $this->env );
 
 		$this->modelTemplate	= new Model_Mail_Template( $this->env );
 
@@ -559,7 +561,4 @@ class Logic_Mail extends Logic
 
 //		$this->detectTemplateToUse();
 	}
-}
-if( !class_exists( 'PHP_Incomplete_Class' ) ){
-	class PHP_Incomplete_Class{}
 }

@@ -77,8 +77,7 @@ class Job_Mail_Sent extends Job_Abstract
 			->setSecure( $connect->secure );
 		$upload		= new MailboxUpload( $connection, $connect->folder, MailboxUpload::FLAG_SEEN );
 
-		$database	= $this->env->getDatabase();
-		$database->beginTransaction();
+		//  no transaction: IMAP uploads cannot be rolled back, so each transferred mail is removed from database right away
 		$nrMailsTransferred	= 0;
 
 		/** @var int $nr */
@@ -107,7 +106,6 @@ class Job_Mail_Sent extends Job_Abstract
 			}
 			$this->showProgress( $nr + 1, $nrMails );
 		}
-		$database->commit();
 		$this->out( 'Transferred '.$nrMailsTransferred.' sent mails from database to IMAP mailbox folder.' );
 
 	}
@@ -120,9 +118,9 @@ class Job_Mail_Sent extends Job_Abstract
 	 */
 	protected function __onInit(): void
 	{
-		$this->logicMail	= new Logic_Mail( $this->env );
+		$this->logicMail	= Logic_Mail::getInstance( $this->env );
 		$this->modelMail	= new Model_Mail( $this->env );
-		require_once $this->env->uri.'/vendor/ceus-media/common/src/compat8.php';					//  enable compatibility mode
+		require_once rtrim( $this->env->uri, '/' ).'/vendor/ceus-media/common/src/compat8.php';	//  enable compatibility mode, needed to unserialize old mail objects
 	}
 
 	/**
