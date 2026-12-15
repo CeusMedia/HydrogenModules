@@ -16,6 +16,29 @@ class Logic_Mail_Group extends Logic
 	protected Logic_Mail $logicMail;
 
 	/**
+	 *	Checks whether an e-mail address is valid and safe to be used as database condition.
+	 *	The query builder would turn values with % or leading operators into LIKE or comparisons.
+	 *	@param		string		$address
+	 *	@return		bool
+	 */
+	public static function isValidAddress( string $address ): bool
+	{
+		if( FALSE === filter_var( $address, FILTER_VALIDATE_EMAIL ) )
+			return FALSE;
+		return 1 !== preg_match( '/%|^[!<>|&^]/', $address );
+	}
+
+	/**
+	 *	Removes line breaks and other control characters from a name to be used in mail headers.
+	 *	@param		string|NULL		$name
+	 *	@return		string
+	 */
+	public static function sanitizeName( ?string $name ): string
+	{
+		return trim( preg_replace( '/[\x00-\x1F\x7F]+/u', ' ', $name ?? '' ) ?? '' );
+	}
+
+	/**
 	 *	@param		array		$data
 	 *	@return		string
 	 */
@@ -27,10 +50,10 @@ class Logic_Mail_Group extends Logic
 			"type"					=> Model_Mail_Group::TYPE_REGISTER,
 			"visibility"			=> Model_Mail_Group::VISIBILITY_INSIDE,
 			"status"				=> Model_Mail_Group::STATUS_NEW,
-			"title"					=> NULL,
-			"address"				=> NULL,
-			"password"				=> NULL,
-			"bounce"				=> NULL,
+			"title"					=> '',
+			"address"				=> '',
+			"password"				=> '',
+			"bounce"				=> '',												//  column is NOT NULL
 			"subtitle"				=> NULL,
 			"description"			=> NULL,
 		], $data, [
@@ -65,7 +88,7 @@ class Logic_Mail_Group extends Logic
 			'roleId'		=> $group->defaultRoleId,
 			'status'		=> Model_Mail_Group_Member::STATUS_REGISTERED,
 			'address'		=> $address,
-			'title'			=> $title,
+			'title'			=> self::sanitizeName( $title ),
 			'createdAt'		=> time(),
 			'modifiedAt'	=> time(),
 		] );
@@ -114,26 +137,31 @@ class Logic_Mail_Group extends Logic
 		$mail	= Logic_Mail_Group_Message::getInstance( $this->env )->getMessageObject( $message );
 
 		$senderAddress	= $mail->getSender()->getAddress();
-		$senderName		= $mail->getSender()->getName();
+		$senderName		= $mail->getSender()->getName( FALSE );								//  not strict: sender may have no name
 		if( !$senderName )
 			$senderName	= $mail->getSender()->getLocalPart();
 		$senderMember	= $this->getGroupMemberByAddress( $groupId, $senderAddress, FALSE, FALSE );
-		if( !$senderMember ){
-			$senderMemberId	= $this->addGroupMember(
+		$isNewMember	= !$senderMember;
+		if( $isNewMember ){
+			$senderMemberId	= $this->addGroupMember(										//  member stays registered until address is confirmed
  				$groupId,
 				$senderAddress,
 				$senderName
 			);
 			$senderMember	= $this->checkMemberId( $senderMemberId );
-			$this->modelMessage->edit( $message->mailGroupMessageId, [
-				'mailGroupMemberId'	=> $senderMember->mailGroupMemberId,
-			] );
 		}
-//		$action		= $this->registerMemberAction( 'confirmAfterJoin', $groupId, $senderMember->mailGroupMemberId, '' );
+		$this->modelMessage->edit( $message->mailGroupMessageId, [							//  always assign, also for further mails of same sender in one run
+			'mailGroupMemberId'	=> $senderMember->mailGroupMemberId,
+		] );
+		if( !$isNewMember )																	//  confirmation has been requested before
+			return $senderMember->mailGroupMemberId;
+
+		//  From header can be forged: sender must confirm address (double opt-in), messages are stalled until then
+		$action		= $this->registerMemberAction( 'confirmAfterJoin', $groupId, $senderMember->mailGroupMemberId, '' );
 		$mailData	= [
 			'member'	=> $senderMember,
 			'group'		=> $group,
-//			'action'	=> $action,
+			'action'	=> $action,
 		];
 		$receiver	= (object) [
 			'username'	=> $senderMember->title,
@@ -229,7 +257,12 @@ class Logic_Mail_Group extends Logic
 
 	public function getGroup( int|string $groupId, bool $activeOnly = FALSE, bool $strict = TRUE ): ?object
 	{
-		$indices	= ['mailGroupId' => $groupId];
+		if( !ctype_digit( (string) $groupId ) ){													//  no wildcards or operators from requests
+			if( !$strict )
+				return NULL;
+			throw new RangeException( 'Invalid group ID: '.$groupId );
+		}
+		$indices	= ['mailGroupId' => (int) $groupId];
 		if( $activeOnly )
 			$indices['status']	= [
 				Model_Mail_Group::STATUS_ACTIVATED,
@@ -280,7 +313,10 @@ class Logic_Mail_Group extends Logic
 
 	public function getGroupMemberByAddress( int|string $groupId, string $address, bool $activeOnly = FALSE, bool $strict = TRUE ): ?object
 	{
-		$indices	= ['mailGroupId' => $groupId, 'address' => $address];
+		$indices	= [
+			'mailGroupId'	=> (int) $groupId,
+			'address'		=> self::isValidAddress( $address ) ? $address : '',			//  no wildcards or operators: match nothing
+		];
 		if( $activeOnly )
 			$indices['status']	= Model_Mail_Group_Member::STATUS_ACTIVATED;
 		if( ( $member = $this->modelMember->getByIndices( $indices ) ) )
@@ -294,7 +330,7 @@ class Logic_Mail_Group extends Logic
 
 	public function getMailGroupFromAddress( string $address, bool $activeOnly = FALSE, bool $strict = TRUE ): ?object
 	{
-		$indices	= ['address' => $address];
+		$indices	= ['address' => self::isValidAddress( $address ) ? $address : ''];		//  no wildcards or operators: match nothing
 		if( $activeOnly )
 			$indices['status']	= [
 				Model_Mail_Group::STATUS_ACTIVATED,
@@ -341,8 +377,8 @@ class Logic_Mail_Group extends Logic
 		$mailIds	= $mailbox->searchMailbox( 'UNSEEN' );
 //		$mailIds	= $limit > 0 ? array_slice( $mailIds, 0, $limit ) : $mailIds;
 		foreach( $mailIds as $mailId ){
-			$mail		= $mailbox->getRawMail( $mailId, FALSE );
 			try{
+				$mail		= $mailbox->getRawMail( $mailId, FALSE );						//  inside try: one failing fetch must not stop import of others
 				$messageId	= 0;
 				if( !$dry ){
 					$messageId	= $this->env->logic->mailGroupMessage->addFromRawMail( $groupId, $mail );
@@ -350,7 +386,12 @@ class Logic_Mail_Group extends Logic
 				}
 				$results->mailsImported[]	= $messageId;
 			}
-			catch( Exception $e ){
+			catch( DomainException $e ){													//  mail is not importable at all
+				$results->errors[]	= $e->getMessage();
+				if( !$dry )																	//  mark broken mail as read, so it is not imported again on every run ...
+					$mailbox->markMailAsRead( $mailId );									//  ... it stays in mailbox for manual inspection
+			}
+			catch( Throwable $e ){															//  temporary problem (database, mailbox): keep unread, try again on next run
 				$results->errors[]	= $e->getMessage();
 			}
 		}
@@ -484,17 +525,17 @@ class Logic_Mail_Group extends Logic
 		if( $group->status !== Model_Mail_Group::STATUS_NEW )
 			throw new RuntimeException( 'Mail group be in status STATUS_NEW' );
 		$options		= [
-			'--create '.$group->address,
-			'--passwd '.$group->password,
+			'--create '.escapeshellarg( $group->address ),
+			'--passwd {password}',															//  password is inserted on execution only, see below
 			'-mailbox true',
 			'-mbox_quota 50M',
 			'-antivirus inout',
-			'-description "'.$group->title.'"',
+			'-description '.escapeshellarg( $group->title ),
 		];
 		$command		= 'plesk bin mail '.join( ' ', $options );
 
-	//	@todo: find a way to execute command as root
-		error_log( $command.PHP_EOL, 3, 'commands.log' );
+	//	@todo: find a way to execute command as root, then use: str_replace( '{password}', escapeshellarg( $group->password ), $command )
+		error_log( str_replace( '{password}', '********', $command ).PHP_EOL, 3, 'commands.log' );	//  never log password
 		$this->modelGroup->edit( $groupId, ['status' => Model_Mail_Group::STATUS_EXISTING] );
 	}
 
@@ -544,17 +585,8 @@ class Logic_Mail_Group extends Logic
 					'action'			=> 'confirmAfterJoin',
 					'status'			=> Model_Mail_Group_Action::STATUS_HANDLED,
 				] );
-				if( $action ){
-					$this->modelAction->add( [
-						'mailGroupId'		=> $group->mailGroupId,
-						'mailGroupMemberId'	=> $member->mailGroupMemberId,
-						'uuid'				=> ID::uuid(),
-						'action'			=> 'informAfterFirstActivate',
-						'message'			=> $action->message,
-						'createdAt'			=> time(),
-						'modifiedAt'		=> time(),
-					] );
-				}
+				if( $action )
+					$joinAction	= $action;												//  greeting of join is used in mails of hook
 			}
 		}
 		$this->modelMember->edit( $member->mailGroupMemberId, [
@@ -566,6 +598,9 @@ class Logic_Mail_Group extends Logic
 			'member'		=> $this->modelMember->get( $member->mailGroupMemberId ),
 			'informMembers'	=> TRUE,
 		];
+		if( isset( $joinAction ) )
+			$payload['action']	= $joinAction;
+		//  hook informs member and other members, so no action "informAfterFirstActivate" is registered for job anymore
 		$this->env->getCaptain()->callHook( 'MailGroup', 'memberActivated', $this, $payload );
 	}
 

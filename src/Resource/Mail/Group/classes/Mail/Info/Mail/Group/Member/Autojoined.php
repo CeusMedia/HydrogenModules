@@ -21,7 +21,7 @@ class Mail_Info_Mail_Group_Member_Autojoined extends Mail_Abstract
 		$data['link']		= [
 			'group'			=> $this->env->url.'info/mail/group/view/'.$data['group']->mailGroupId,
 			'leave'			=> $this->env->url.'info/mail/group/leave/'.$data['group']->mailGroupId,
-//			'confirm'		=> $this->env->url.'info/mail/group/completeMemberAction/'.$data['action']->mailGroupActionId.'/'.$data['action']->uuid,
+			'confirm'		=> $this->env->url.'info/mail/group/completeMemberAction/'.$data['action']->mailGroupActionId.'/'.$data['action']->uuid,
 		];
 
 		$plain	= $this->loadContentFile( 'mail/info/mail/group/member/autojoined.txt', $data ) ?? '';

@@ -23,7 +23,7 @@ foreach( $message->object->getParts( FALSE ) as $part ){
 $fieldText	= HtmlTag::create( 'div', [
 	HtmlTag::create( 'div', [
 		HtmlTag::create( 'h4', $w->headingText ),
-		xmp( $message->text, TRUE ),
+		HtmlTag::create( 'pre', htmlentities( $message->text, ENT_QUOTES, 'UTF-8' ) ),	//  xmp() would not escape closing tag
 	], ['class' => 'span12'] ),
 ], ['class' => 'row-fluid'] );
 
@@ -34,6 +34,7 @@ $fieldHtml	= HtmlTag::create( 'div', [
 			'src'			=> './work/mail/group/message/html/'.$message->mailGroupMessageId,
 			'style'			=> 'width: 100%; height: 600px; border: 1px solid gray;',
 			'frameborder'	=> 0,
+			'sandbox'		=> 'allow-popups allow-popups-to-escape-sandbox',		//  no scripts or forms of foreign mail HTML
 		] ),
 	], ['class' => 'span12'] ),
 ], ['class' => 'row-fluid'] );
@@ -59,7 +60,7 @@ if( $message->status == Model_Mail_Group_Message::STATUS_NEW ){
 }
 
 return $tabs.HtmlTag::create( 'div', [
-	HtmlTag::create( 'h3', sprintf( $w->heading, $message->object->getSubject() ) ),
+	HtmlTag::create( 'h3', sprintf( $w->heading, htmlentities( $message->object->getSubject() ?? '', ENT_QUOTES, 'UTF-8' ) ) ),
 	HtmlTag::create( 'div', [
 		$fieldText,
 		$fieldHtml,

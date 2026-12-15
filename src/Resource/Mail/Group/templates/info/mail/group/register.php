@@ -12,7 +12,7 @@ $iconSave		= HtmlTag::create( 'i', '', ['class' => 'fa fa-fw fa-check'] );
 
 $nrMembers		= count( $group->members );
 $labelMembers	= sprintf( $nrMembers == 1 ? $wf->membersOne : $wf->membersMany, $nrMembers );
-$description	= $group->description ?: '<em class="muted">'.$wf->noDescription.'</em>';
+$description	= $group->description ? nl2br( htmlentities( $group->description, ENT_QUOTES, 'UTF-8' ) ) : '<em class="muted">'.$wf->noDescription.'</em>';
 $participation	= HtmlTag::create( 'abbr', $words['types'][$group->type], ['title' => $words['types-description'][$group->type]] );
 $address		= HtmlTag::create( 'kbd', $group->address );
 $facts			= join( '&nbsp;&nbsp;|&nbsp;&nbsp;', [
@@ -56,7 +56,7 @@ $panelForm	= '
 	<h3>'.$w->headingRegister.'</h3>
 	<div class="content-panel-inner">
 		<br/>
-		<div class="group-title" style="font-size: 1.3em; line-height: 1.6em">'.$group->title.'</div>
+		<div class="group-title" style="font-size: 1.3em; line-height: 1.6em">'.htmlentities( $group->title, ENT_QUOTES, 'UTF-8' ).'</div>
 		<p>'.$description.'</p>
 		<small class="not-muted">'.$facts.'</small>
 		<hr/>

@@ -55,6 +55,9 @@ class Controller_Work_Mail_Group_Message extends Controller
 			$content	= HtmlExceptionPage::render( $e );
 		}
 		$response	= $this->env->getResponse();
+		//  HTML of inbound mail is foreign content: no scripts, forms or plugins, own origin, also when opened directly
+		$response->addHeaderPair( 'Content-Security-Policy', "sandbox allow-popups allow-popups-to-escape-sandbox; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" );
+		$response->addHeaderPair( 'X-Content-Type-Options', 'nosniff' );
 		$response->setBody( $content );
 		HttpResponseSender::sendResponse( $response, NULL, TRUE, TRUE );
 	}

@@ -50,5 +50,5 @@ class Model_Mail_Group_Action extends Model
 
 	protected int $fetchMode			= PDO::FETCH_CLASS;
 
-	protected ?string $fetchEntityClass	= Entity_Mail_Group_Action::class;
+	protected ?string $className		= Entity_Mail_Group_Action::class;
 }

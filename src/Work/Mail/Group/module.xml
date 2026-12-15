@@ -6,7 +6,7 @@
 	<deprecation version="0.4.3">Moved to GitLab::CeusMedia:MailGroup.</deprecation>
 	<description/>
 	<category>Work</category>
-	<version>0.4.4</version>
+	<version>0.4.6</version>
 	<log version="0.1">Initial prototype.</log>
 	<log version="0.2">Separation to Hydrogen module.</log>
 	<log version="0.2.1">Add database models for groups and members.</log>
@@ -26,6 +26,8 @@
 	<log version="0.4.2">Improve code style.</log>
 	<log version="0.4.3">EOL: Moved to GitLab::CeusMedia:MailGroup.</log>
 	<log version="0.4.4">Add English locales and extract hard-coded texts to locales (de, en).</log>
+	<log version="0.4.5">Fix XSS by HTML, text and subject of inbound mails in message view.</log>
+	<log version="0.4.6">Do not register member announcement for invited members.</log>
 	<company site="https://ceusmedia.de/">Ceus Media</company>
 	<author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
 	<license source="https://www.gnu.org/licenses/gpl-3.0.txt">GPL 3</license>

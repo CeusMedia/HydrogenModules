@@ -39,5 +39,5 @@ class Model_Mail_Group_Role extends Model
 
 	protected int $fetchMode			= PDO::FETCH_CLASS;
 
-	protected ?string $fetchEntityClass	= Entity_Mail_Group_Role::class;
+	protected ?string $className		= Entity_Mail_Group_Role::class;
 }

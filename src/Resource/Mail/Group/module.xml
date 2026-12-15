@@ -5,7 +5,7 @@
 	<title>Resource: Mail: Group</title>
 	<description/>
 	<category>Resource</category>
-	<version>0.4.6</version>
+	<version>0.5.28</version>
 	<log version="0.1">Initial prototype.</log>
 	<log version="0.2">Separation to Hydrogen module.</log>
 	<log version="0.2.1">Add database models for groups and members.</log>
@@ -28,6 +28,37 @@
 	<log version="0.4.4">Improve code style.</log>
 	<log version="0.4.5">Add model entity classes.</log>
 	<log version="0.4.6">Extract hard-coded texts to locales and add English locales.</log>
+	<log version="0.4.7">Fix models and group entity, allow negative member statuses in database.</log>
+	<log version="0.4.8">Forward messages of active members only, deny joining invite-only groups.</log>
+	<log version="0.5.0">Fix XSS, member address enumeration, password in command log and bounce header.</log>
+	<log version="0.5.1">Fix message forwarding: continue on failing members or messages, check transport results, handle removed or foreign senders.</log>
+	<log version="0.5.2">Fix import of mails without date, message ID or sender and skip unimportable mails.</log>
+	<log version="0.5.3">Send forwarded mails from group address to pass SPF and DMARC checks.</log>
+	<log version="0.5.4">Fix completing member actions without valid link hash.</log>
+	<log version="0.5.5">Fix wildcards and operators in group and member lookups by ID or address.</log>
+	<log version="0.5.6">Fix header injection and encode names in forwarded mails.</log>
+	<log version="0.5.7">Send bounces to bounce address and reject automatic mails like bounces, auto replies and loops.</log>
+	<log version="0.5.8">Reject messages which can never be forwarded instead of retrying them on every run.</log>
+	<log version="0.5.9">Keep mails unread on temporary import errors and skip mails imported before.</log>
+	<log version="0.5.10">Stop job from reverting group status changes done during run.</log>
+	<log version="0.5.11">Respect group visibility on public group pages.</log>
+	<log version="0.5.12">Activate members of autojoin groups directly.</log>
+	<log version="0.5.13">Fix duplicate mails on member activation.</log>
+	<log version="0.5.14">Fix database updates, uninstall and group defaults, extend message ID column.</log>
+	<log version="0.5.15">Allow dynamic properties on group and message entities.</log>
+	<log version="0.5.16">Confirm joining for registered members only and handle each action once.</log>
+	<log version="0.5.17">Check honeypot on join and leave and terms acceptance on join, throttle mails and handle all member statuses on join.</log>
+	<log version="0.5.18">Reject stalled messages of senders not allowed to post anymore.</log>
+	<log version="0.5.19">Link replies to parent messages by exact message ID.</log>
+	<log version="0.5.20">Escape group title, subtitle and description in public templates.</log>
+	<log version="0.5.21">Extend message storage columns for mails larger than 64 KB.</log>
+	<log version="0.5.22">Fix autojoin of sender with several mails in one run.</log>
+	<log version="0.5.23">Require confirmation of address for autojoin, stall messages until then.</log>
+	<log version="0.5.24">Allow mail object on message entity for Work:Mail:Group.</log>
+	<log version="0.5.25">Allow leaving for registered, confirmed and active members only and inform members about active members only.</log>
+	<log version="0.5.26">Answer leave requests equally and limit leave mails per address.</log>
+	<log version="0.5.27">Activate confirmed members of join groups only by job, using logic and hook.</log>
+	<log version="0.5.28">Announce new members by job only after their activation.</log>
 	<company site="https://ceusmedia.de/">Ceus Media</company>
 	<author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
 	<license source="https://www.gnu.org/licenses/gpl-3.0.txt">GPL 3</license>
@@ -287,11 +318,25 @@ CREATE TABLE IF NOT EXISTS `<%?prefix%>mail_group_actions` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
 ]]></sql>
 	<sql type="mysql" on="update" version="0.4.1"><![CDATA[
+ALTER TABLE `<%?prefix%>mail_group_members` CHANGE `status` `status` TINYINT(1) NOT NULL DEFAULT '0';
 UPDATE `<%?prefix%>mail_groups` SET status = 2 WHERE status = 1;
 UPDATE `<%?prefix%>mail_group_members` SET status = -3 WHERE status = -2;
 ]]></sql>
+	<sql type="mysql" on="update" version="0.4.7"><![CDATA[
+ALTER TABLE `<%?prefix%>mail_group_members` CHANGE `status` `status` TINYINT(1) NOT NULL DEFAULT '0';
+]]></sql>
+	<sql type="mysql" on="update" version="0.5.14"><![CDATA[
+UPDATE `<%?prefix%>mail_group_actions` SET status = 0 WHERE status IS NULL;
+ALTER TABLE `<%?prefix%>mail_group_actions` CHANGE `status` `status` TINYINT(1) NOT NULL DEFAULT '0';
+ALTER TABLE `<%?prefix%>mail_group_messages` CHANGE `messageId` `messageId` VARCHAR(255) COLLATE utf8_unicode_ci NOT NULL;
+]]></sql>
+	<sql type="mysql" on="update" version="0.5.21"><![CDATA[
+ALTER TABLE `<%?prefix%>mail_group_messages` CHANGE `raw` `raw` MEDIUMBLOB NOT NULL;
+ALTER TABLE `<%?prefix%>mail_group_messages` CHANGE `object` `object` MEDIUMBLOB NOT NULL;
+]]></sql>
 	<sql type="mysql" on="uninstall"><![CDATA[
 DROP TABLE IF EXISTS `<%?prefix%>mail_groups`;
+DROP TABLE IF EXISTS `<%?prefix%>mail_group_actions`;
 DROP TABLE IF EXISTS `<%?prefix%>mail_group_members`;
 DROP TABLE IF EXISTS `<%?prefix%>mail_group_messages`;
 DROP TABLE IF EXISTS `<%?prefix%>mail_group_roles`;

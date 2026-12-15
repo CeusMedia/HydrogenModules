@@ -1,9 +1,16 @@
 Hello <%?member.title%>!
 
 You have written an e-mail to the mail group "<%group.title%>".
-By doing so, you have automatically joined the mail group.
+By doing so, you have requested to join the mail group.
+
+To make sure that the e-mail address used is really managed by you,
+you receive this e-mail with a confirmation link.
+Please open this link in a web browser, e.g. by simply clicking on it.
+
+Confirmation link:
+<%link.confirm%>
 
 By joining, you agree to the terms of use and the privacy policy.
-If you do not agree with these terms, please unsubscribe from the group.
 
-Unsubscribe link: <%link.leave%>
+Your e-mails to the group will be delivered to its members only after you have confirmed joining.
+If you did not write to the group, you can simply ignore this e-mail.

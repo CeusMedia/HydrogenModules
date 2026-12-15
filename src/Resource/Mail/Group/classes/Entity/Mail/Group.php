@@ -2,6 +2,7 @@
 
 use CeusMedia\HydrogenFramework\Entity;
 
+#[AllowDynamicProperties]												//  counts, sent mails and parts are attached by controllers and logic
 class Entity_Mail_Group extends Entity
 {
 	public int|string $mailGroupId;
@@ -15,8 +16,9 @@ class Entity_Mail_Group extends Entity
 	public string $address;
 	public string $password;
 	public string $bounce;
-	public string $subtitle;
-	public string $description;
+	public ?string $subtitle				= NULL;
+	public ?string $description				= NULL;
+	public ?string $terms					= NULL;
 	public int $createdAt;
 	public int $modifiedAt;
 
