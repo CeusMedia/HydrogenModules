@@ -4,6 +4,49 @@ All notable changes to this project are documented in this file.
 
 ---
 
+## [1.1.2] — Unreleased
+
+### Resource:Mail (1.2.0 → 1.2.1)
+
+- New logic class `Logic_Mail_Sender`: resolves receiver, holds the configured transport and sends mails
+- Mail classes only generate messages, they no longer hold a transport
+- Fixed: mails sent from queue failed, since unserialized mail objects had neither environment nor transport
+- Fixed: sending via `sendmail` transport failed with a type error
+- Fixed: mails rejected by the transport were marked as sent, they are now retried
+- Fixed: test job failed to enqueue mails in queue mode
+- Fixed: a mail failing to decompress blocked the queue job, attempt is now noted before decompression
+- Fixed: queue job could loop endlessly when no more mails were found, e.g. sent by parallel job run
+- Fixed: counting new mails in queue ignored send date
+- Fixed: queue job sent retries before new mails
+- Fixed: mails stuck in status SENDING are reset to RETRY by queue job
+- Fixed: registered attachments were filtered by mail status constant instead of attachment status
+- Fixed: fallback to raw mail did not work on broken mail object serials, since unserialize does not throw
+- Fixed: detection of compression for old mails did not recognize GZIP and plain serials
+- Fixed: Base64 decoding was done twice and failures were not detected
+- Fixed: mail subjects were not escaped in user relations list
+- Fixed: mail language switched language of current request, too
+- Fixed: cache of detected mail templates did not hit
+- Fixed: status transition from RETRY to SENDING was missing
+- Fixed: protecting new attachment folder failed without `.htaccess` in application classes folder
+- Fixed: queued mails in status ABORTED, FAILED, PAUSED or SENDING could be sent, now only NEW or RETRY are sent unless forced
+- Removed: unused stub class `PHP_Incomplete_Class` and unused mail logic in transporter
+- Deprecated: `Mail_Abstract::sendTo()`, `sendToUser()`, `sendToUserId()`, `sendToAddress()` and `initTransport()`, use `Logic_Mail::sendMail()` or `handleMail()` instead
+- Removed: property `Mail_Abstract::$transport`
+
+#### Admin:Mail (1.0.6 → 1.0.7)
+
+- Test mail is sent via mail logic instead of mail object
+- Fixed: sending the queue also sent aborted, failed and future mails, now only due mails in status NEW or RETRY are sent
+- Fixed: paused mails could not be cancelled, cancelling now follows the status transitions
+- New locale message for mails which cannot be cancelled (de, en)
+
+#### Resource:Mail:Sent (0.1 → 0.1.1)
+
+- Mail logic is used as shared instance
+- Fixed: transferred mails could be duplicated in IMAP folder, since all removals were done in one transaction after uploads
+
+---
+
 ## [1.1.1] — 2026-11-13
 
 **Period:** November 2026  
@@ -70,8 +113,9 @@ All notable changes to this project are documented in this file.
 - Link click tracking
 - Queue job without limit
 
-### Resource:Mail — Refactoring (1.1.3 → 1.1.7)
+### Resource:Mail — Refactoring (1.1.3 → 1.2.0)
 
+- Logic class split into `Logic_Mail_Queue`, `Logic_Mail_Compressor`, `Logic_Mail_Attacher` and `Logic_Mail_Transporter`
 - Mail priority on mail object and queue
 - HTML mail rendering with module-based placeholders
 - Static constructor on abstract mail class
@@ -80,11 +124,12 @@ All notable changes to this project are documented in this file.
 - `Mail::onSent` hook after transport
 - Improved queue pagination performance
 
-#### Admin:Mail (1.0.4 → 1.0.5)
+#### Admin:Mail (1.0.4 → 1.0.6)
 
 - More bulk actions in queue list
 - Autocomplete email filter in queue
 - Improved columns and page handling for bulk actions
+- Hard-coded texts extracted to locales (de, en), English locales completed
 
 ### Security & CSRF
 

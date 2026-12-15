@@ -84,6 +84,7 @@ class Model_Mail extends Model
 			self::STATUS_ABORTED,
 			self::STATUS_FAILED,
 			self::STATUS_NEW,
+			self::STATUS_SENDING,
 		],
 		self::STATUS_NEW		=> [
 			self::STATUS_PAUSED,

@@ -30,10 +30,12 @@ class Logic_Mail_Attacher extends Logic
 	 */
 	public function appendRegisteredAttachments( Mail_Abstract $mail, string $language ): int
 	{
-		$class			= get_class( $mail );
-		$indices		= ['className' => $class, 'status' => Model_Mail::STATUS_SENDING, 'language' => $language];
 		/** @var array<Entity_Mail_Attachment> $attachments */
-		$attachments	= $this->modelAttachment->getAllByIndices( $indices );
+		$attachments	= $this->modelAttachment->getAllByIndices( [
+			'className' => get_class( $mail ),
+			'status'	=> Model_Mail_Attachment::STATUS_ACTIVE,
+			'language'	=> $language
+		] );
 		foreach( $attachments as $attachment ){
 			$fileName	= $this->pathAttachments.$attachment->filename;
 			$mail->addAttachment( $fileName, $attachment->mimeType );
@@ -99,11 +101,12 @@ class Logic_Mail_Attacher extends Logic
 		/*  --  ENSURE ATTACHMENTS FOLDER  --  */
 		if( !file_exists( $this->pathAttachments ) ){
 			mkdir( $this->pathAttachments, 0755, TRUE );
-			if( !file_exists( $this->pathAttachments.'.htaccess' ) )
-				copy( 'classes/.htaccess', $this->pathAttachments.'.htaccess' );
+			if( !file_exists( $this->pathAttachments.'.htaccess' ) ){
+				if( file_exists( 'classes/.htaccess' ) )											//  use protection of application classes folder, if available
+					copy( 'classes/.htaccess', $this->pathAttachments.'.htaccess' );
+				else
+					file_put_contents( $this->pathAttachments.'.htaccess', "Require all denied\n" );
+			}
 		}
 	}
-}
-if( !class_exists( 'PHP_Incomplete_Class' ) ){
-	class PHP_Incomplete_Class{}
 }

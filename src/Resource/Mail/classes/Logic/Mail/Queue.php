@@ -8,6 +8,7 @@ use CeusMedia\Common\ADT\Collection\Dictionary;
 use CeusMedia\Common\Alg\Obj\Constant as ObjectConstants;
 use CeusMedia\Common\Exception\Conversion as ConversionException;
 use CeusMedia\Common\Exception\MissingExtension as MissingExtensionException;
+use CeusMedia\Common\Exception\NotSupported as NotSupportedException;
 use CeusMedia\HydrogenFramework\Logic;
 use CeusMedia\Mail\Message\Renderer as MailMessageRendererV2;
 
@@ -19,6 +20,7 @@ class Logic_Mail_Queue extends Logic
 {
 	protected Logic_Mail_Compressor $compressor;
 	protected Model_Mail $modelQueue;
+	protected Logic_Mail_Sender $sender;
 	protected Dictionary $options;
 
 	/**
@@ -72,7 +74,7 @@ class Logic_Mail_Queue extends Logic
 	 */
 	public function enqueueMail( Mail_Abstract $mail, string $language, int|string|object $receiver, ?string $senderId = NULL ): int|string
 	{
-		$receiver	= Logic_Mail::getInstance( $this->env )->checkReceiver( $receiver );
+		$receiver	= $this->sender->resolveReceiver( $receiver );
 
 		$mailDataObject		= Entity_Mail::fromArray( [
 			'senderId'			=> (int) $senderId,
@@ -179,11 +181,14 @@ class Logic_Mail_Queue extends Logic
 	/**
 	 *	Send prepared mail right now.
 	 *	Calls hook Mail::onSent (with mail ID as payload) after mail has given to transport.
+	 *	Only mails in status NEW or RETRY will be sent, unless forced.
 	 *	@access		public
 	 *	@param		Entity_Mail|int|string		$mailObjectOrId
-	 *	@param		boolean			$forceResent	Flag: send mail again although last attempt was successful
+	 *	@param		boolean			$forceResent	Flag: send mail in any status, e.g. again although last attempt was successful
 	 *	@return		boolean
-	 *	@throws		RuntimeException			if mail already has been sent or enqueued
+	 *	@throws		OutOfRangeException			if mail ID is not existing
+	 *	@throws		RuntimeException			if mail is not in status NEW or RETRY and sending is not forced
+	 *	@throws		RuntimeException			if decompression or sending failed, mail is set to status RETRY then
 	 *	@todo		use logging on exception (=sending mail failed)
 	 *	@throws		ReflectionException
 	 */
@@ -193,30 +198,55 @@ class Logic_Mail_Queue extends Logic
 			$mail	= $mailObjectOrId;
 		else{
 			/** @var ?Entity_Mail $mail */
-			$mail	= $this->getMail( $mailObjectOrId );
+			$mail	= $this->modelQueue->get( $mailObjectOrId );									//  get without decompression, which is done below
+			if( NULL === $mail )
+				throw new OutOfRangeException( 'Invalid mail ID: '.$mailObjectOrId );
 		}
-		if( $mail->status > Model_Mail::STATUS_SENDING && !$forceResent )
-			throw new RuntimeException( 'Mail already has been sent' );
+		$status	= (int) $mail->status;
+		if( !$forceResent && !in_array( $status, [Model_Mail::STATUS_NEW, Model_Mail::STATUS_RETRY], TRUE ) )
+			throw new RuntimeException( match( $status ){
+				Model_Mail::STATUS_ABORTED	=> 'Mail has been aborted',
+				Model_Mail::STATUS_FAILED	=> 'Mail has failed too often',
+				Model_Mail::STATUS_PAUSED	=> 'Mail is paused',
+				Model_Mail::STATUS_SENDING	=> 'Mail is being sent right now',
+				default						=> 'Mail already has been sent',
+			} );
 
-		Logic_Mail_Compressor::decompressMailObject( $mail );
-
+		//  note attempt before anything can fail, so a broken mail is not picked again right away and will be aborted after too many attempts
 		$this->modelQueue->edit( $mail->mailId, [
 			'status'		=> Model_Mail::STATUS_SENDING,
 			'attempts'		=> $mail->attempts + 1,
 			'attemptedAt'	=> time()
 		] );
 		try{
+			Logic_Mail_Compressor::decompressMailObject( $mail );
 			$this->sendMailAndInform( $mail );
 			return TRUE;
 		}
-		catch( Exception $e ){
-//			remark( $e->getMessage() );
+		catch( Throwable $t ){
 			$this->modelQueue->edit( $mail->mailId, [
 				'status'	=> Model_Mail::STATUS_RETRY,
-//				'error'		=> $e->getMessage(),
 			] );
-			throw new RuntimeException( 'Mail could not been sent: '.$e->getMessage(), 0, $e );
+			throw new RuntimeException( 'Mail could not been sent: '.$t->getMessage(), 0, $t );
 		}
+	}
+
+	/**
+	 *	Resets mails, which are in status SENDING for too long, to status RETRY.
+	 *	This can happen, if sending process has been stopped in the middle, e.g. by a fatal error or killed process.
+	 *	@access		public
+	 *	@param		int			$timeout		Seconds after last attempt a mail is considered as stuck
+	 *	@return		int			Number of reset mails
+	 */
+	public function resetStuckMails( int $timeout ): int
+	{
+		$mailIds	= $this->modelQueue->getAll( [
+			'status'		=> Model_Mail::STATUS_SENDING,
+			'attemptedAt'	=> '< '.( time() - $timeout ),
+		], [], [], ['mailId'] );
+		foreach( $mailIds as $mailId )
+			$this->modelQueue->edit( $mailId, ['status' => Model_Mail::STATUS_RETRY] );
+		return count( $mailIds );
 	}
 
 	/**
@@ -264,6 +294,9 @@ class Logic_Mail_Queue extends Logic
 		/*  --  INIT QUEUE  --  */
 		$this->modelQueue		= new Model_Mail( $this->env );
 
+		/*  --  INIT SENDER  --  */
+		$this->sender			= Logic_Mail_Sender::getInstance( $this->env );
+
 		/*  --  DEFAULT PATHS  --  */
 		$this->options	= $this->env->getConfig()->getAll( 'module.resource_mail.', TRUE );
 	}
@@ -303,19 +336,16 @@ class Logic_Mail_Queue extends Logic
 	 *	@throws		RuntimeException		if message has no mail receivers
 	 *	@throws		RuntimeException		if message has no mail body parts
 	 *	@throws		RuntimeException		if connection to SMTP server failed
-	 *	@throws		RuntimeException		if sending mail failed
+	 *	@throws		RuntimeException		if sending mail failed or has been rejected
+	 *	@throws		NotSupportedException	if configured transport type is invalid
 	 */
 	protected function sendMailAndInform( Entity_Mail $mail ): void
 	{
-		$transport	= Logic_Mail_Transporter::getInstance( $this->env )->getTransportByConfig();
-
-		if( !empty( $mail->receiverId ) )
-			$mail->objectInstance->sendToUserId( $mail->receiverId );
-		else
-			$mail->objectInstance->sendTo( (object) [
-				'email'		=> $mail->receiverAddress,
-				'username'	=> $mail->receiverName,
-			] );
+		$receiver	= !empty( $mail->receiverId ) ? $mail->receiverId : (object) [
+			'email'		=> $mail->receiverAddress,
+			'username'	=> $mail->receiverName,
+		];
+		$this->sender->send( $mail->objectInstance, $receiver );
 
 		$this->modelQueue->edit( $mail->mailId, [
 			'status'		=> Model_Mail::STATUS_SENT,
@@ -328,7 +358,4 @@ class Logic_Mail_Queue extends Logic
 		];
 		$this->env->getCaptain()->callHookWithPayload( 'Mail', 'sent', $this, $payload );
 	}
-}
-if( !class_exists( 'PHP_Incomplete_Class' ) ){
-	class PHP_Incomplete_Class{}
 }

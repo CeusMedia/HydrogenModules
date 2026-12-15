@@ -69,10 +69,12 @@ class Job_Mail extends Job_Abstract
 		}
 
 		$mail	= new Mail_Test( $this->env, $data );
+		/** @var Logic_Mail $logicMail */
+		$logicMail	= $this->env->getLogic()->get( 'Mail' );
+		Logic_Mail_Sender::getInstance( $this->env )->setVerbose( $this->verbose );
 		if( $testDirectly ){
-//			$mail->initTransport();                                                                     //  override serialized mail transfer
 			try{
-				$mail->sendTo( ['email' => $receiver] );
+				$logicMail->sendMail( $mail, (object) ['email' => $receiver] );
 				$this->out( 'OK: Mail sent.' );
 	//		$mailbox	= new CeusMedia\Mail\Mailbox();
 			}
@@ -83,10 +85,9 @@ class Job_Mail extends Job_Abstract
 		}
 
 		if( $testWithQueue ){
-			$logicMail	= $this->env->getLogic()->get( 'Mail' );
 			$language	= $this->env->getLanguage()->getLanguage();
 			try{
-				$result		= $logicMail->handleMail( $mail, ['email' => $receiver], $language );
+				$result		= $logicMail->handleMail( $mail, (object) ['email' => $receiver], $language );
 				if( $result ){
 					$this->out( 'OK: Mail enqueued.' );
 				}

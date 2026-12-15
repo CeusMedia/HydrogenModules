@@ -114,8 +114,10 @@ class Controller_Admin_Mail_Queue extends Controller
 			$this->env->getMessenger()->noteError( $words->errorMailIdInvalid );
 			$this->restart( NULL, TRUE );
 		}
-		if( $mail->status > 1 ){
-			$this->env->getMessenger()->noteError( $words->errorMailAlreadySent );
+		$status	= (int) $mail->status;
+		if( !in_array( Model_Mail::STATUS_ABORTED, Model_Mail::$transitions[$status] ?? [], TRUE ) ){
+			$isSent	= $status >= Model_Mail::STATUS_SENT && Model_Mail::STATUS_PAUSED !== $status;
+			$this->env->getMessenger()->noteError( $isSent ? $words->errorMailAlreadySent : $words->errorMailNotCancelable );
 			$this->restart( NULL, TRUE );
 		}
 		$model->edit( $mailId, [
@@ -155,10 +157,7 @@ class Controller_Admin_Mail_Queue extends Controller
 					$mail->setSubject( $subject );
 					$mail->setSender( $sender );
 					$this->logic->appendRegisteredAttachments( $mail, $language );
-					if( 1 )
-						$mail->sendTo( $receiver );
-					else
-						$this->logic->handleMail( $mail, $receiver, $language );
+					$this->logic->handleMail( $mail, $receiver, $language, TRUE );
 					$this->messenger->noteSuccess( $words->successSent );
 				}
 				catch( Exception $e ){
@@ -320,19 +319,21 @@ class Controller_Admin_Mail_Queue extends Controller
 	 */
 	public function send(): void
 	{
-		$count	= $this->logic->countQueue( ['status' => '< '.Model_Mail::STATUS_SENT] );
+		$conditions	= [																					//  same as queue job: only new or retry mails, which are due
+			'status'		=> [Model_Mail::STATUS_NEW, Model_Mail::STATUS_RETRY],
+			'toBeSentAt'	=> '< '.time(),
+		];
+		$count	= $this->logic->countQueue( $conditions );
 		if( $count ){
 			$words		= (object) $this->getWords( 'msg' );
-			$this->messenger->noteNotice( $words->noticeMailsInQueue, $this->logic->countQueue() );
-			if( $this->logic->countQueue( ['status' => '< '.Model_Mail::STATUS_SENT] ) ){
-				foreach( $this->logic->getQueuedMails( ['status' => '< '.Model_Mail::STATUS_SENT] ) as $mail ){
-					try{
-						$this->logic->sendQueuedMail( $mail->mailId );
-						$this->messenger->noteSuccess( $words->successSentMail, $mail->mailId );
-					}
-					catch( Exception $e ){
-						$this->messenger->noteFailure( $e->getMessage() );
-					}
+			$this->messenger->noteNotice( $words->noticeMailsInQueue, $count );
+			foreach( $this->logic->getQueuedMails( $conditions ) as $mail ){
+				try{
+					$this->logic->sendQueuedMail( $mail->mailId );
+					$this->messenger->noteSuccess( $words->successSentMail, $mail->mailId );
+				}
+				catch( Exception $e ){
+					$this->messenger->noteFailure( $e->getMessage() );
 				}
 			}
 		}

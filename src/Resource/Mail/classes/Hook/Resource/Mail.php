@@ -63,7 +63,7 @@ class Hook_Resource_Mail extends Hook
 		foreach( $mails as $mail )
 			$list[]		= new Entity_ModuleEntityRelationItem( [
 				'id'		=> $linkable ? $mail->mailId : NULL,
-				'label'		=> $icon.'&nbsp;'.$mail->subject,
+				'label'		=> $icon.'&nbsp;'.htmlentities( $mail->subject, ENT_QUOTES, 'UTF-8' ),
 			] );
 		View_Helper_ItemRelationLister::enqueueRelations(
 			$this->payload,																	//  hook content data
@@ -86,7 +86,7 @@ class Hook_Resource_Mail extends Hook
 		foreach( $mails as $mail )
 			$list[]		= new Entity_ModuleEntityRelationItem( [
 				'id'		=> $linkable ? $mail->mailId : NULL,
-				'label'		=> $icon.'&nbsp;'.$mail->subject,
+				'label'		=> $icon.'&nbsp;'.htmlentities( $mail->subject, ENT_QUOTES, 'UTF-8' ),
 			] );
 		View_Helper_ItemRelationLister::enqueueRelations(
 			$this->payload,																	//  hook content data

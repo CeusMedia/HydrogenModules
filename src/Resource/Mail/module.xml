@@ -35,7 +35,7 @@ code>* * * * * cd /path/to/project && ./job.php Mail.Archive.clean --age=3M</cod
 
 ]]></description>
 	<category>Resource</category>
-	<version>1.2.0</version>
+	<version>1.2.5</version>
 	<log version="0.1">Initial prototype.</log>
 	<log version="0.2">Extended configuration by mandatory attributes.</log>
 	<log version="0.3">Added example mail class.</log>
@@ -117,6 +117,11 @@ code>* * * * * cd /path/to/project && ./job.php Mail.Archive.clean --age=3M</cod
 	<log version="1.1.6">Add model column for timestamp to sent mail at.</log>
 	<log version="1.1.7">Add call for hook Mail::onSent after mail has given to transport.</log>
 	<log version="1.2.0">Refactor logic class, split into several logic classes.</log>
+	<log version="1.2.1">Extract mail sending from mail classes into new sender logic.</log>
+	<log version="1.2.2">Fix queue sending: broken mails, endless loop, stuck mails, order and count.</log>
+	<log version="1.2.3">Fix mail decompression fallback, compression detection and Base64 decoding.</log>
+	<log version="1.2.4">Fix mail language side effect, escaping in user relations and attachment status filter.</log>
+	<log version="1.2.5">Send queued mails only in status NEW or RETRY, unless forced.</log>
 	<company site="https://ceusmedia.de/">Ceus Media</company>
 	<author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
 	<license source="https://www.gnu.org/licenses/gpl-3.0.txt">GPL 3</license>
@@ -137,6 +142,7 @@ code>* * * * * cd /path/to/project && ./job.php Mail.Archive.clean --age=3M</cod
 		<class>Logic/Mail/Attacher.php</class>
 		<class>Logic/Mail/Compressor.php</class>
 		<class>Logic/Mail/Queue.php</class>
+		<class>Logic/Mail/Sender.php</class>
 		<class>Logic/Mail/Transporter.php</class>
 		<class>Mail/Abstract.php</class>
 		<class>Mail/Example.php</class>
