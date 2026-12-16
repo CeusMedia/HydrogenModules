@@ -50,9 +50,20 @@ class Hook_Resource_Mail_Group extends Hook
 		$group			= $modelGroup->get( $action->mailGroupId );
 
 		$member		= $logicGroup->checkMemberId( $action->mailGroupMemberId );
-		if( $member->status == Model_Mail_Group_Member::STATUS_REJECTED ){
-			$this->env->getMessenger()->noteError( $this->env->getLanguage()->getSection( 'info/mail/group', 'hook' )['errorJoinRejected'] );
-			return TRUE;
+		$words		= $this->env->getLanguage()->getSection( 'info/mail/group', 'hook' );
+		switch( (int) $member->status ){
+			case Model_Mail_Group_Member::STATUS_REGISTERED:									//  only registered members can confirm joining
+				break;
+			case Model_Mail_Group_Member::STATUS_CONFIRMED:
+			case Model_Mail_Group_Member::STATUS_ACTIVATED:
+				$this->env->getMessenger()->noteNotice( $words['noticeJoinConfirmedAlready'] );
+				return TRUE;
+			case Model_Mail_Group_Member::STATUS_REJECTED:
+				$this->env->getMessenger()->noteError( $words['errorJoinRejected'] );
+				return TRUE;
+			default:																			//  deactivated, unregistered, archived: confirming must not activate again
+				$this->env->getMessenger()->noteError( $words['errorJoinNotConfirmable'] );
+				return TRUE;
 		}
 
 		if( in_array( $group->type, [Model_Mail_Group::TYPE_INVITE, Model_Mail_Group::TYPE_AUTOJOIN] ) ){
@@ -170,12 +181,26 @@ class Hook_Resource_Mail_Group extends Hook
 		$data			= (array) $this->getPayload();
 		$action			= $data['action'];
 		$group			= $modelGroup->get( $action->mailGroupId );
+		$words			= $this->env->getLanguage()->getSection( 'info/mail/group', 'hook' );
+
+		$member			= $logicGroup->checkMemberId( $action->mailGroupMemberId );
+		$leavableStatuses	= [
+			Model_Mail_Group_Member::STATUS_REGISTERED,
+			Model_Mail_Group_Member::STATUS_CONFIRMED,
+			Model_Mail_Group_Member::STATUS_ACTIVATED,
+		];
+		if( !in_array( (int) $member->status, $leavableStatuses, TRUE ) ){					//  left, rejected, deactivated or archived meanwhile: keep status
+			$this->env->getMessenger()->noteNotice( $words['noticeLeftAlready'] );
+			return TRUE;
+		}
+		$wasActive		= Model_Mail_Group_Member::STATUS_ACTIVATED === (int) $member->status;
+		$wasConfirmed	= Model_Mail_Group_Member::STATUS_CONFIRMED === (int) $member->status;
 
 		$modelMember->edit( $action->mailGroupMemberId, [
 			'status'		=> Model_Mail_Group_Member::STATUS_UNREGISTERED,
 			'modifiedAt'	=> time(),
 		] );
-		$this->env->getMessenger()->noteSuccess( $this->env->getLanguage()->getSection( 'info/mail/group', 'hook' )['successLeft'] );
+		$this->env->getMessenger()->noteSuccess( $words['successLeft'] );
 
 		$manager	= $modelUser->get( $group->managerId );
 		$mailData	= array(
@@ -184,12 +209,14 @@ class Hook_Resource_Mail_Group extends Hook
 			'greeting'	=> $action->message,
 		);
 
-		$mail		= new Mail_Info_Mail_Group_Manager_MemberLeft( $this->env, $mailData );
-		$language	= $this->env->getLanguage()->getLanguage();
-		$logicMail->appendRegisteredAttachments( $mail, $language );
-		$logicMail->handleMail( $mail, $manager, $language );
+		if( $wasActive || $wasConfirmed ){													//  manager knows about active and confirmed members only
+			$mail		= new Mail_Info_Mail_Group_Manager_MemberLeft( $this->env, $mailData );
+			$language	= $this->env->getLanguage()->getLanguage();
+			$logicMail->appendRegisteredAttachments( $mail, $language );
+			$logicMail->handleMail( $mail, $manager, $language );
+		}
 
-		$members	= $logicGroup->getGroupMembers( $action->mailGroupId, TRUE );
+		$members	= $wasActive ? $logicGroup->getGroupMembers( $action->mailGroupId, TRUE ) : [];	//  members know about active members only
 		foreach( $members as $entry ){
 			if( $entry->address === $manager->email )
 				continue;

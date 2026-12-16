@@ -70,6 +70,7 @@ class Model_Mail_Group extends Model
 		'bounce',
 		'subtitle',
 		'description',
+		'terms',
 		'createdAt',
 		'modifiedAt',
 	];
@@ -89,5 +90,5 @@ class Model_Mail_Group extends Model
 
 	protected int $fetchMode			= PDO::FETCH_CLASS;
 
-	protected ?string $fetchEntityClass	= Entity_Mail_Group::class;
+	protected ?string $className		= Entity_Mail_Group::class;
 }

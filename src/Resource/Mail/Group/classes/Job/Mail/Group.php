@@ -13,14 +13,12 @@ class Job_Mail_Group extends Job_Abstract
 	public function activateConfirmedMembers(): void
 	{
 		$modelMember	= new Model_Mail_Group_Member( $this->env );
-		$modelAction	= new Model_Mail_Group_Action( $this->env );
-		$modelUser		= new Model_User( $this->env );
 		$groups			= $this->logicGroup->getGroups();
 		$count			= 0;
 		foreach( $groups as $group ){
-			if( $group->type == Model_Mail_Group::TYPE_AUTOJOIN )
-				continue;
-			if( $group->type == Model_Mail_Group::TYPE_INVITE )
+			//  only join groups: confirming activates directly there, so confirmed members are left over from older versions
+			//  register groups: confirmed members wait for activation by manager, invite and autojoin: activated on confirmation
+			if( Model_Mail_Group::TYPE_JOIN !== (int) $group->type )
 				continue;
 
 			$indices	= [
@@ -31,56 +29,9 @@ class Job_Mail_Group extends Job_Abstract
 			if( $members )
 				$this->out( 'Mail Group: '.$group->title );
 			foreach( $members as $member ){
-				if( !$this->dryMode )
-					$modelMember->edit( $member->mailGroupMemberId, [
-						'status'		=> Model_Mail_Group_Member::STATUS_ACTIVATED,
-						'modifiedAt'	=> time(),
-					] );
-
-				$action	= $modelAction->getByIndices( [
-					'action'			=> 'activateAfterConfirm',
-					'mailGroupId'		=> $group->mailGroupId,
-					'mailGroupMemberId'	=> $member->mailGroupMemberId,
-					'status'			=> 0,
-				] );
-
-				if( $action ){
-					$count++;
-					$manager	= $modelUser->get( $group->managerId );
-					foreach( $this->logicGroup->getGroupMembers( $group->mailGroupId, TRUE ) as $entry ){
-						if( $entry->address === $manager->email )
-							continue;
-						if( $entry->mailGroupMemberId === $member->mailGroupMemberId )
-							continue;
-						$mailData	= [
-							'member'	=> $member,
-							'group'		=> $group,
-							'greeting'	=> $action->message,
-						];
-						$receiver	= (object) [
-							'username'	=> $entry->title,
-							'email'		=> $entry->address
-						];
-						$mail		= new Mail_Info_Mail_Group_Members_MemberJoined( $this->env, $mailData );
-						$language	= $this->env->getLanguage()->getLanguage();
-						if( !$this->dryMode )
-							$this->logicMail->handleMail( $mail, $receiver, $language );
-					}
-					$mail		= new Mail_Info_Mail_Group_Member_Activated( $this->env, ['group' => $group] );
-					$receiver	= (object) [
-						'username'	=> $member->title,
-						'email'		=> $member->address
-					];
-					$language	= $this->env->getLanguage()->getLanguage();
-					$this->logicMail->appendRegisteredAttachments( $mail, $language );
-					if( !$this->dryMode ){
-						$this->logicMail->handleMail( $mail, $receiver, $language );
-						$modelAction->edit( $action->mailGroupActionId, [
-							'status'		=> Model_Mail_Group_Action::STATUS_HANDLED,
-							'modifiedAt'	=> time(),
-						] );
-					}
-				}
+				if( !$this->dryMode )																//  logic informs member and members by hook
+					$this->logicGroup->setMemberStatus( $group->mailGroupId, $member->mailGroupMemberId, Model_Mail_Group_Member::STATUS_ACTIVATED );
+				$count++;
 				$this->out( '- Member "'.$member->title.'" <'.$member->address.'> activated' );
 			}
 		}
@@ -108,16 +59,30 @@ class Job_Mail_Group extends Job_Abstract
 			if( $actions ){
 				$manager	= $modelUser->get( $group->managerId );
 				foreach( $actions as $action ){
-					$count++;
 					$member		= $modelMember->get( $action->mailGroupMemberId );
 					if( !$member ){
 						$this->out( 'Error: Invalid member ID ('.$action->mailGroupMemberId.') in action ('.$action->mailGroupActionId.')' );
 						continue;
 					}
+					$waitingStatuses	= [
+						Model_Mail_Group_Member::STATUS_REGISTERED,
+						Model_Mail_Group_Member::STATUS_CONFIRMED,
+					];
+					if( in_array( (int) $member->status, $waitingStatuses, TRUE ) )					//  not active yet: inform after activation
+						continue;
+					if( Model_Mail_Group_Member::STATUS_ACTIVATED !== (int) $member->status ){		//  rejected, deactivated, left or archived: nothing to inform about
+						if( !$this->dryMode )
+							$modelAction->edit( $action->mailGroupActionId, [
+								'status'		=> Model_Mail_Group_Action::STATUS_HANDLED,
+								'modifiedAt'	=> time(),
+							] );
+						continue;
+					}
+					$count++;
 					$groupMembers	= $this->logicGroup->getGroupMembers( $group->mailGroupId, TRUE );
 					$this->out( '- Informing '.count( $groupMembers ).' group members about new member "'.$member->title.'" <'.$member->address.'>:' );
 					foreach( $groupMembers as $entry ){
-						if( $entry->address === $manager->email )
+						if( $entry->address === $manager?->email )
 							continue;
 						if( $entry->mailGroupMemberId === $member->mailGroupMemberId )
 							continue;
@@ -153,7 +118,7 @@ class Job_Mail_Group extends Job_Abstract
 				}
 			}
 		}
-		$this->out( $count.' members activated' );
+		$this->out( $count.' new members announced' );
 	}
 
 	/**
@@ -180,7 +145,8 @@ class Job_Mail_Group extends Job_Abstract
 			if( (int) $group->status === Model_Mail_Group::STATUS_WORKING )
 				continue;
 			$groupId	= $group->mailGroupId;
-//			$this->logicGroup->setGroupStatus( $groupId, Model_Mail_Group::STATUS_WORKING );
+			//  no group status change here: parallel runs are prevented by job mode "single" of Resource:Jobs,
+			//  and writing back the status of run start would revert changes done by managers meanwhile
 			$this->out( '* Group: '.$group->title.' (ID: '.$groupId.')' );
 			$this->out( '  - Date: '.date( 'r' ) );
 
@@ -201,6 +167,14 @@ class Job_Mail_Group extends Job_Abstract
 						$mailObject	= $this->logicMessage->getMessageObject( (int) $message->mailGroupMessageId );
 						$this->out( '    Sender: '.$mailObject->getSender()->get() );
 						$this->out( '    Subject: '.$mailObject->getSubject() );
+					}
+				}
+
+				if( $results->failed ){
+					$this->out( '  - '.count( $results->failed ).' messages failed, will be tried again' );
+					foreach( $results->failed as $messageId => $error ){
+						$this->out( '    Message #'.$messageId.': '.$error );
+						$this->logError( 'Mail group message #'.$messageId.': '.$error );
 					}
 				}
 
@@ -252,13 +226,18 @@ class Job_Mail_Group extends Job_Abstract
 						$this->out( '    Subject: '.$mailObject->getSubject() );
 					}
 				}
+				if( $results->failed ){
+					$this->out( '  - '.count( $results->failed ).' messages failed, will be tried again' );
+					foreach( $results->failed as $messageId => $error ){
+						$this->out( '    Message #'.$messageId.': '.$error );
+						$this->logError( 'Mail group message #'.$messageId.': '.$error );
+					}
+				}
 			}
 			catch( Throwable $t ){																	//  on throwable error or exception
 				$this->logError( $t->getMessage() );
 				$this->out( 'ERROR: '.$t->getMessage().' @ '.$t->getFile().':'.$t->getLine().PHP_EOL.$t->getTraceAsString() );
 			}
-//			$this->logicGroup->setGroupStatus( $groupId, Model_Mail_Group::STATUS_ACTIVATED );
-			$this->logicGroup->setGroupStatus( $groupId, (int) $group->status );					//  restore old group status
 		}
 	}
 

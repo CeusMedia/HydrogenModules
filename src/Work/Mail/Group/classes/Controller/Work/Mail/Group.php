@@ -81,7 +81,7 @@ class Controller_Work_Mail_Group extends Controller
 			'createdAt'		=> time(),
 			'modifiedAt'	=> time(),
 		] );
-		if( !$quiet )
+		if( !$quiet && !$invite )																//  invited members: hook of confirmation informs members
 			$action	= $this->logicGroup->registerMemberAction( 'informAfterFirstActivate', $groupId, $memberId, '' );
 		if( $invite ){
 			$action	= $this->logicGroup->registerMemberAction( 'confirmAfterJoin', $groupId, $memberId, '' );

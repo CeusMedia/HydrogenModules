@@ -26,13 +26,18 @@ class Controller_Info_Mail_Group extends Controller
 	 */
 	public function completeMemberAction( string $actionId, string $hash ): void
 	{
-		$indices	= ['mailGroupActionId' => $actionId, 'uuid' => $hash];
-		$action		= $this->modelAction->getByIndices( $indices );
+		$action		= NULL;
+		$uuidPattern	= '/^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/i';
+		if( ctype_digit( $actionId ) && 1 === preg_match( $uuidPattern, $hash ) ){				//  no lookup by hash: query builder would treat wildcards and operators in values
+			$action	= $this->modelAction->get( (int) $actionId );
+			if( $action && !hash_equals( strtoupper( $action->uuid ), strtoupper( $hash ) ) )
+				$action	= NULL;
+		}
 		if( !$action ){
 			$this->messenger->noteError( $this->getWords( 'msg' )['errorInvalidAction'] );
 			$this->restart( );
 		}
-		if( $action->status == 1 ){
+		if( Model_Mail_Group_Action::STATUS_REGISTERED !== (int) $action->status ){			//  handled or failed before
 			$this->messenger->noteError( $this->getWords( 'msg' )['errorLinkExpired'] );
 			$this->restart();
 		}
@@ -84,9 +89,12 @@ class Controller_Info_Mail_Group extends Controller
 		$limit		= $this->session->get( $this->filterPrefix.'limit' );
 		$filterType	= $this->session->get( $this->filterPrefix.'type' );
 
+		$visibilities	= [Model_Mail_Group::VISIBILITY_PUBLIC];
+		if( NULL !== $this->getCurrentUserId() )
+			$visibilities[]	= Model_Mail_Group::VISIBILITY_INSIDE;
 		$conditions	= [
 			'status'		=> Model_Mail_Group::STATUS_ACTIVATED,
-			'visibility'	=> Model_Mail_Group::VISIBILITY_PUBLIC,
+			'visibility'	=> $visibilities,
 		];
 		if( $filterType )
 			$conditions['type']	= $filterType;
@@ -114,7 +122,7 @@ class Controller_Info_Mail_Group extends Controller
 		if( $this->request->has( 'save' ) ){
 			$address	= trim( $this->request->get( 'address' ) );
 			$email		= trim( $this->request->get( 'email' ) );
-			$name		= trim( $this->request->get( 'name' ) );
+			$name		= Logic_Mail_Group::sanitizeName( $this->request->get( 'name' ) );	//  name is used in mail headers
 			$greeting	= trim( $this->request->get( 'message' ) );
 			$registered	= FALSE;
 
@@ -123,8 +131,18 @@ class Controller_Info_Mail_Group extends Controller
 			else if( $address )
 				$group		= $this->logic->getMailGroupFromAddress( $address, TRUE, FALSE );
 
-			if( !isset( $group ) )
+			if( '' !== trim( $this->request->get( 'vt', '' ) ) )									//  honeypot field filled: bot, do nothing
+				$this->restart( NULL, TRUE );
+			if( !isset( $group ) || !$this->isGroupVisible( $group ) )							//  same message for invisible groups: do not reveal them
 				$this->messenger->noteError( $this->getWords( 'msg' )['errorGroupNotFound'] );
+			else if( !$this->request->get( 'accept' ) )											//  terms of use and privacy notice must be accepted
+				$this->messenger->noteError( $this->getWords( 'msg' )['errorTermsNotAccepted'] );
+			else if( !$this->isRequestAllowed() )
+				$this->messenger->noteError( $this->getWords( 'msg' )['errorTooManyRequests'] );
+			else if( Model_Mail_Group::TYPE_INVITE === (int) $group->type )						//  invite only: joining is done by manager invitation
+				$this->messenger->noteError( $this->getWords( 'msg' )['errorGroupInviteOnly'] );
+			else if( !Logic_Mail_Group::isValidAddress( $email ) )
+				$this->messenger->noteError( $this->getWords( 'msg' )['errorEmailInvalid'] );
 			else{
 				$groupId 	= $group->mailGroupId;
 				$member		= $this->logic->getGroupMemberByAddress( $group->mailGroupId, $email, FALSE, FALSE );
@@ -134,7 +152,7 @@ class Controller_Info_Mail_Group extends Controller
 						'roleId'		=> $group->defaultRoleId,
 						'status'		=> Model_Mail_Group_Member::STATUS_REGISTERED,
 						'address'		=> $email,
-						'title'			=> strlen( $name ) ? $name : NULL,
+						'title'			=> $name,
 						'createdAt'		=> time(),
 						'modifiedAt'	=> time(),
 					) );
@@ -146,13 +164,18 @@ class Controller_Info_Mail_Group extends Controller
 						$this->messenger->noteError( $this->getWords( 'msg' )['errorAlreadyActive'] );
 					else if( $member->status == Model_Mail_Group_Member::STATUS_CONFIRMED )
 						$this->messenger->noteError( $this->getWords( 'msg' )['errorAlreadyRegistered'] );
-					else if( $member->status == Model_Mail_Group_Member::STATUS_DEACTIVATED )
+					else if( in_array( (int) $member->status, [Model_Mail_Group_Member::STATUS_DEACTIVATED, Model_Mail_Group_Member::STATUS_ARCHIVED], TRUE ) )
 						$this->messenger->noteError( $this->getWords( 'msg' )['errorAddressDeactivated'] );
-					else if( $member->status == Model_Mail_Group_Member::STATUS_UNREGISTERED ){
+					else if( Model_Mail_Group_Member::STATUS_REJECTED === (int) $member->status )
+						$this->messenger->noteError( $this->getWords( 'msg' )['errorAddressRejected'] );
+					else if( Model_Mail_Group_Member::STATUS_REGISTERED === (int) $member->status
+						&& (int) $member->modifiedAt > time() - 3600 )									//  confirmation mail sent within last hour
+						$this->messenger->noteError( $this->getWords( 'msg' )['errorJoinMailSentRecently'] );
+					else if( in_array( (int) $member->status, [Model_Mail_Group_Member::STATUS_UNREGISTERED, Model_Mail_Group_Member::STATUS_REGISTERED], TRUE ) ){	//  registered: confirmation mail may be lost, send again
 						$this->modelMember->edit( $memberId, [
 							'roleId'		=> $group->defaultRoleId,
 							'status'		=> Model_Mail_Group_Member::STATUS_REGISTERED,
-							'title'			=> strlen( $name ) ? $name : NULL,
+							'title'			=> $name,
 							'modifiedAt'	=> time(),
 						] );
 						$registered	= TRUE;
@@ -171,7 +194,9 @@ class Controller_Info_Mail_Group extends Controller
 					$language	= $this->env->getLanguage()->getLanguage();
 					$this->logicMail->appendRegisteredAttachments( $mail, $language );
 					$this->logicMail->sendMail( $mail, $receiver );
+					$this->noteRequestMailSent();
 					$this->messenger->noteSuccess( $this->getWords( 'msg' )['successJoinRequested'] );
+					$this->session->set( $this->filterPrefix.'joinedMemberId', (string) $memberId );	//  allow to view joined page for this member only
 					$this->restart( 'joined/'.$groupId.'/'.$memberId, TRUE );
 				}
 			}
@@ -188,8 +213,11 @@ class Controller_Info_Mail_Group extends Controller
 	 */
 	public function joined( string $groupId, string $memberId ): void
 	{
-		$group = $this->checkId( (int) $groupId );
-		$member = $this->logic->checkMemberId( (int) $memberId );
+		$group	= $this->checkId( (int) $groupId );
+		$member	= $this->logic->checkMemberId( (int) $memberId, FALSE );
+		$isOwnJoin	= (string) $memberId === (string) $this->session->get( $this->filterPrefix.'joinedMemberId' );
+		if( !$isOwnJoin || !$member || (int) $member->mailGroupId !== (int) $group->mailGroupId )	//  only show to user having just joined, so member addresses cannot be enumerated
+			$this->restart( 'view/'.$group->mailGroupId, TRUE );
 		$this->addData( 'group', $group );
 		$this->addData( 'member', $member );
 	}
@@ -214,42 +242,46 @@ class Controller_Info_Mail_Group extends Controller
 			else if( $address )
 				$group		= $this->logic->getMailGroupFromAddress( $address, TRUE, FALSE );
 
+			if( '' !== trim( $this->request->get( 'vt', '' ) ) )									//  honeypot field filled: bot, do nothing
+				$this->restart( NULL, TRUE );
 			if( !isset( $group ) )
 				$this->messenger->noteError( $this->getWords( 'msg' )['errorGroupNotFound'] );
+			else if( !$this->isRequestAllowed() )
+				$this->messenger->noteError( $this->getWords( 'msg' )['errorTooManyRequests'] );
+			else if( !Logic_Mail_Group::isValidAddress( $email ) )
+				$this->messenger->noteError( $this->getWords( 'msg' )['errorEmailInvalid'] );
 			else{
 				$groupId 	= $group->mailGroupId;
 				$member		= $this->logic->getGroupMemberByAddress( $group->mailGroupId, $email, FALSE, FALSE );
-				if( !$member ){
-					$this->messenger->noteError( $this->getWords( 'msg' )['errorNoMembership'] );
-				}
-				else{
+				$leavableStatuses	= [																//  rejected, deactivated and archived members must not leave, so they cannot join again
+					Model_Mail_Group_Member::STATUS_REGISTERED,
+					Model_Mail_Group_Member::STATUS_CONFIRMED,
+					Model_Mail_Group_Member::STATUS_ACTIVATED,
+				];
+				if( $member && in_array( (int) $member->status, $leavableStatuses, TRUE ) && !$this->hasRecentLeaveRequest( $member ) ){
 					$memberId	= $member->mailGroupMemberId;
-					if( $member->status == Model_Mail_Group_Member::STATUS_DEACTIVATED )
-						$this->messenger->noteError( $this->getWords( 'msg' )['errorAddressDeactivated'] );
-					else if( $member->status == Model_Mail_Group_Member::STATUS_UNREGISTERED )
-						$this->messenger->noteError( $this->getWords( 'msg' )['errorAddressLeft'] );
-					else{
-						$action	= $this->logic->registerMemberAction( 'deactivateAfterLeaving', $groupId, $memberId, $greeting );
+					$action	= $this->logic->registerMemberAction( 'deactivateAfterLeaving', $groupId, $memberId, $greeting );
 
-						$mail	= new Mail_Info_Mail_Group_Member_Leaving( $this->env, [
-							'member'	=> $member,
-							'group'		=> $group,
-							'action'	=> $action,
-						] );
-						$receiver	= (object) [
-							'email'		=> $member->address,
-							'username'	=> $member->title
-						];
-						$language	= $this->env->getLanguage()->getLanguage();
-						$this->logicMail->appendRegisteredAttachments( $mail, $language );
-						$this->logicMail->handleMail( $mail, $receiver, $language );
-						$this->messenger->noteSuccess( $this->getWords( 'msg' )['successLeaveRequested'] );
-						$this->restart( NULL, TRUE );
-					}
+					$mail	= new Mail_Info_Mail_Group_Member_Leaving( $this->env, [
+						'member'	=> $member,
+						'group'		=> $group,
+						'action'	=> $action,
+					] );
+					$receiver	= (object) [
+						'email'		=> $member->address,
+						'username'	=> $member->title
+					];
+					$language	= $this->env->getLanguage()->getLanguage();
+					$this->logicMail->appendRegisteredAttachments( $mail, $language );
+					$this->logicMail->handleMail( $mail, $receiver, $language );
 				}
+				//  same answer and throttling in every case: do not reveal membership or status of address
+				$this->noteRequestMailSent();
+				$this->messenger->noteSuccess( $this->getWords( 'msg' )['successLeaveRequested'] );
+				$this->restart( NULL, TRUE );
 			}
 		}
-		$group = (int) $groupId > 0 ? $this->checkId( $groupId ) : NULL;
+		$group = (int) $groupId > 0 ? $this->checkId( $groupId, TRUE, FALSE ) : NULL;		//  members of all groups can leave, links are sent by mail
 		$this->addData( 'group', $group );
 		$this->addData( 'groupId', (int) $groupId );
 		$this->addData( 'data', (object) $this->request->getAll() );
@@ -286,14 +318,78 @@ class Controller_Info_Mail_Group extends Controller
 	}
 
 	/**
+	 *	Returns ID of logged-in user, if authentication is available.
+	 *	@return		string|NULL
+	 */
+	protected function getCurrentUserId(): ?string
+	{
+		if( !$this->env->getModules()->has( 'Resource_Authentication' ) )
+			return NULL;
+		$userId	= Logic_Authentication::getInstance( $this->env )->getCurrentUserId( FALSE );
+		return $userId ? (string) $userId : NULL;
+	}
+
+	/**
+	 *	Throttles join and leave requests sending mails: one mail per minute and session.
+	 *	@return		bool
+	 */
+	protected function isRequestAllowed(): bool
+	{
+		return (int) $this->session->get( $this->filterPrefix.'lastMailAt' ) <= time() - 60;
+	}
+
+	/**
+	 *	Notes sending of mail by join or leave request for throttling.
+	 *	@return		void
+	 */
+	protected function noteRequestMailSent(): void
+	{
+		$this->session->set( $this->filterPrefix.'lastMailAt', time() );
+	}
+
+	/**
+	 *	Checks whether a leave mail has been sent to member within the last hour, to avoid flooding the mailbox.
+	 *	@param		object		$member
+	 *	@return		bool
+	 */
+	protected function hasRecentLeaveRequest( object $member ): bool
+	{
+		return 0 < $this->modelAction->count( [											//  count, since createdAt is no index
+			'mailGroupMemberId'	=> (int) $member->mailGroupMemberId,
+			'action'			=> 'deactivateAfterLeaving',
+			'status'			=> Model_Mail_Group_Action::STATUS_REGISTERED,
+			'createdAt'			=> '> '.( time() - 3600 ),
+		] );
+	}
+
+	/**
+	 *	Checks whether group may be seen and joined via public pages.
+	 *	Public: everyone, inside: logged-in users, manager: group manager, hidden: nobody.
+	 *	@param		object		$group
+	 *	@return		bool
+	 */
+	protected function isGroupVisible( object $group ): bool
+	{
+		$userId	= $this->getCurrentUserId();
+		return match( (int) $group->visibility ){
+			Model_Mail_Group::VISIBILITY_PUBLIC		=> TRUE,
+			Model_Mail_Group::VISIBILITY_INSIDE		=> NULL !== $userId,
+			Model_Mail_Group::VISIBILITY_MANAGER	=> NULL !== $userId && $userId === (string) $group->managerId,
+			default									=> FALSE,
+		};
+	}
+
+	/**
 	 *	@param		int|string		$groupId
 	 *	@param		bool			$restart
 	 *	@return		object|FALSE
 	 */
-	protected function checkId( int|string $groupId, bool $restart = TRUE ): object|FALSE
+	protected function checkId( int|string $groupId, bool $restart = TRUE, bool $checkVisibility = TRUE ): object|FALSE
 	{
 		try{
  			$group				= $this->logic->getGroup( $groupId, TRUE );
+			if( $checkVisibility && !$this->isGroupVisible( $group ) )
+				throw new RangeException( 'Group is not visible' );
 			$group->members		= $this->logic->countGroupMembers( $groupId );					//  does not scale very well
 			$group->messages	= $this->logic->countGroupMessages( $groupId );					//  does not scale very well
 			return $group;

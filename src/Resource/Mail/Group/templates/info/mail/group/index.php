@@ -19,7 +19,7 @@ if( $groups ){
 	foreach( $groups as $group ){
 		$labelMessages	= sprintf( $group->messages == 1 ? $wf->messagesOne : $wf->messagesMany, $group->messages );
 		$labelMembers	= sprintf( $group->members == 1 ? $wf->membersOne : $wf->membersMany, $group->members );
-		$description	= $group->description ?: '<em class="muted">'.$wf->noDescription.'</em>';
+		$description	= $group->description ? nl2br( htmlentities( $group->description, ENT_QUOTES, 'UTF-8' ) ) : '<em class="muted">'.$wf->noDescription.'</em>';
 		$participation	= HtmlTag::create( 'abbr', $words['types'][$group->type], ['title' => $words['types-description'][$group->type]] );
 		$address		= HtmlTag::create( 'kbd', $group->address );
 		$facts			= HtmlTag::create( 'small', join( '&nbsp;&nbsp;|&nbsp;&nbsp;', [
@@ -29,8 +29,8 @@ if( $groups ){
 			$wf->labelAddress.': '.$address,
 		] ), ['class' => "not-muted"] );
 
-		$title		= HtmlTag::create( 'a', $group->title, ['href' => './info/mail/group/view/'.$group->mailGroupId] );
-		$subtitle	= strlen( trim( $group->subtitle ) ) ? HtmlTag::create( 'strong', $group->subtitle ).'<br/>' : '';
+		$title		= HtmlTag::create( 'a', htmlentities( $group->title, ENT_QUOTES, 'UTF-8' ), ['href' => './info/mail/group/view/'.$group->mailGroupId] );
+		$subtitle	= strlen( trim( $group->subtitle ?? '' ) ) ? HtmlTag::create( 'strong', htmlentities( $group->subtitle, ENT_QUOTES, 'UTF-8' ) ).'<br/>' : '';
 
 		$buttons	= [];
 		if( in_array( $group->type, [Model_Mail_Group::TYPE_AUTOJOIN, Model_Mail_Group::TYPE_JOIN, Model_Mail_Group::TYPE_REGISTER] ) )

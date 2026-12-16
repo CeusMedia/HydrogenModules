@@ -45,6 +45,78 @@ All notable changes to this project are documented in this file.
 - Mail logic is used as shared instance
 - Fixed: transferred mails could be duplicated in IMAP folder, since all removals were done in one transaction after uploads
 
+#### Resource:Mail:Group (0.4.6 → 0.5.28)
+
+- Fixed: models could not be created, since entity class was set in wrong property
+- Fixed: loading groups failed on empty subtitle or description, `terms` added to group entity
+- Fixed: member statuses below zero (unregistered, rejected, deactivated, archived) could not be stored, status column is signed now (SQL update)
+- Fixed: messages of rejected or archived members were forwarded, now only messages of active members are forwarded
+- Fixed: invite-only groups could be joined via join form
+- Fixed: XSS in join and leave form and on joined page, member address is validated on join
+- Fixed: member addresses could be enumerated via joined page
+- Fixed: mailbox password was written to command log
+- Fixed: forwarding failed for groups with bounce address
+- Fixed: failing to forward to one member stopped forwarding to all following members, message status is set after all members have been tried now
+- Fixed: transport results of forwarded mails were ignored, rejected mails are noted as failed now
+- Fixed: one failing message blocked all following messages of the group, failed messages are listed by job and tried again on next run
+- Fixed: messages of removed sender members broke handling of group
+- Fixed: messages of members of another group were handled with wrong arguments, they are rejected now or autojoined in autojoin groups
+- Fixed: import failed on mails without date, message ID or sender, unimportable mails are marked as read now and stay in mailbox
+- Changed: forwarded mails are sent from group address with "Name via Group" as sender name and original sender in `X-Original-From`, to pass SPF and DMARC checks
+- Fixed: `Reply-To` header was set twice on forwarded mails
+- Fixed: member actions (join confirmation, leaving) could be completed without valid link hash by using wildcards, hash is compared exactly now
+- Fixed: wildcards and operators in group IDs and e-mail addresses were used as query conditions in join, leave and mail import, addresses are validated now
+- Fixed: line breaks in member names could inject headers into forwarded mails, names are sanitized and encoded now
+- Fixed: bounces of forwarded mails returned into group mailbox and could be forwarded, envelope sender is bounce address now
+- Fixed: bounces, auto replies and returning own mails were forwarded and could autojoin their senders, they are rejected on import now
+- Fixed: autojoin failed for senders without display name
+- Fixed: messages without subject could not be forwarded, they get "(no subject)" now
+- Fixed: messages without content were retried on every run, they are rejected now
+- Fixed: mails were marked as read on temporary import errors and got lost, only unimportable mails are marked as read now
+- Fixed: mails imported but not marked as read were imported and forwarded again, they are detected by message ID now
+- Fixed: import failed on message IDs longer than 100 characters
+- Fixed: one failing mail fetch stopped import of all following mails
+- Fixed: job reverted group status changes done during its run and fired group change hook on every run
+- Fixed: hidden and non-public groups could be viewed and joined by ID or address, visibility is respected now (leaving stays possible for all groups)
+- Group index shows groups visible for logged-in users to logged-in users
+- Fixed: members of autojoin groups stayed registered and their further messages were stalled forever, they get a confirmation link now and their messages are forwarded after confirmation
+- Fixed: activated members of register groups got activation and member mails twice, by hook and by job
+- Fixed: update 0.4.1 stored negative member status before column was signed, column is changed first now
+- Fixed: empty action status could not be loaded into entity, column is not nullable anymore (SQL update)
+- Message ID column extended to 255 characters (SQL update)
+- Fixed: actions table was not removed on uninstall
+- Fixed: group terms could not be stored, since column was missing in model
+- Fixed: new groups without bounce address could not be stored
+- Fixed: attaching counts, sent mails or contents to group and message entities was deprecated in PHP 8.2
+- Fixed: confirmation links activated deactivated, unregistered or archived members again and could be used again after failing
+- New locale messages for already confirmed and no longer confirmable memberships (de, en)
+- Fixed: honeypot field and acceptance of terms were not checked on server side in join and leave forms
+- Join and leave mails are throttled to one per minute and session
+- Fixed: join gave no feedback for registered, rejected and archived members, confirmation mail is sent again to registered members after one hour
+- Fixed: stalled messages of removed, rejected, deactivated or unregistered senders were kept forever, they are rejected now
+- Fixed: replies were linked to parent messages by unreliable wildcard search, `In-Reply-To` and `References` are matched exactly now
+- Fixed: XSS by group title, subtitle and description on public group pages
+- New locale messages for rejected addresses, recently sent confirmation mails, missing terms acceptance and too many requests (de, en)
+- Fixed: mails larger than about 48 KB could not be stored, message columns are `MEDIUMBLOB` now (SQL update)
+- Fixed: sender with several mails in one run got autojoin mail on every run and further mails were never forwarded
+- Fixed: forged sender addresses could subscribe anyone to autojoin groups, autojoin requires confirmation of address now (double opt-in)
+- Changed: autojoin mail contains confirmation link, texts and subject updated (de, en)
+- Fixed: message list and view of Work:Mail:Group crashed, since mail object was assigned to string property of message entity
+- Fixed: rejected, deactivated and archived members could leave and join again, leaving is possible for registered, confirmed and active members only
+- Fixed: manager and members were informed about leaving of members who never were active
+- Fixed: leave form revealed membership and status of any address in any group, it answers equally for all addresses now
+- Fixed: leave mails could be sent to members without limit, they are limited to one per hour and address
+- New locale message for members having left already, leave request message reworded (de, en)
+- Fixed: job for activating confirmed members skipped approval by manager in register groups and informed nobody, it handles join groups only now and activates by logic and hook
+- Fixed: job for announcing new members informed about members who were not active (yet), it waits for activation now and closes announcements of rejected or removed members
+- New locale messages for invite-only groups and invalid e-mail addresses (de, en)
+
+#### Work:Mail:Group (0.4.4 → 0.4.6)
+
+- Fixed: XSS by HTML part of inbound mails, which was delivered from own origin without sandbox
+- Fixed: XSS by text part and subject of inbound mails in message view
+- Fixed: members got announcement of invited members twice, by confirmation hook and by job
+
 ---
 
 ## [1.1.1] — 2026-11-13
