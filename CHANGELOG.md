@@ -117,6 +117,24 @@ All notable changes to this project are documented in this file.
 - Fixed: XSS by text part and subject of inbound mails in message view
 - Fixed: members got announcement of invited members twice, by confirmation hook and by job
 
+### Resource:Shares (0.2.6 → 0.2.7)
+
+- Security: CAPTCHA of share links could be bypassed by sending no code without having opened the page before
+- Security: solved CAPTCHA codes could be used again for other share links, now each code is valid only once
+
+### UI:Navigation (0.6.0 → 0.6.2)
+
+- Fixed: detection of active page marked a link below the requested page, e.g. `invoice/add` on `invoice`, since partial and exact matches ranked equally
+- Fixed: links matched within path segments, e.g. `manage/` for `manage/my/user`
+- Fixed: containing menu of active page was not marked, if several menus have no path
+- Fixed: content beside sidebar broke on tablets, since Bootstrap 2 sizes its grid for the full viewport, grid columns are now stacked from 768 to 979px
+- Fixed: wide tables and long words widened the page on tablets and phones, tables now scroll within their container
+- Fixed: wide button groups left their container beside sidebar, they now wrap below 1200px
+
+### UI:Helper:Input:File (0.3.5 → 0.3.6)
+
+- Fixed: hidden file input kept its native width and widened narrow columns, it now covers the visible field only
+
 ---
 
 ## [1.1.1] — 2026-11-13

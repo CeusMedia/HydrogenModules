@@ -6,6 +6,8 @@ div.bs-input-file input.bs-input-file {
 	z-index: 2;
 	top: 0;
 	left: 0;
+	width: 100%;															/*  cover visible field, but do not exceed it with native width  */
+	height: 100%;
 	filter: alpha(opacity=0);
 	-ms-filter:"progid:DXImageTransform.Microsoft.Alpha(Opacity=0)";
 	opacity:0;

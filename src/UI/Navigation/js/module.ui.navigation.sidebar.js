@@ -61,6 +61,7 @@ ModuleUiNavigation.Sidebar = {
 			}
 			this.containers.navMenu.on('scroll', this.onScroll);
 		}
+		ModuleUiNavigation.SidebarTables.init();
 	},
 	show: function(){
 		if(!this.status)
@@ -214,3 +215,65 @@ ModuleUiNavigation.Sidebar = {
 		sidebar.containers.navMenu.trigger('scroll');
 	}
 }
+
+/**
+ *	Beside the sidebar, the field is narrower than the viewport Bootstrap 2 sizes its layout for.
+ *	On phones and tablets, tables wider than their container are wrapped into a horizontally scrollable box,
+ *	since Bootstrap 2 has no responsive tables. Styles: see module.ui.navigation.css.
+ */
+ModuleUiNavigation.SidebarTables = {
+	media: '(max-width: 979px)',												//  phones and tablets, like Bootstrap 2 responsive
+	selector: '#layout-field table',
+	classScroll: 'nav-sidebar-table-scroll',
+	widthFreeColumn: 160,														//  minimum width of columns without width in tables with fixed layout
+
+	init: function(){
+		var module = this;
+		if(!window.matchMedia)
+			return;
+		module.wrapWideTables();
+		var timeout = null;
+		jQuery(window).on('resize orientationchange', function(){
+			window.clearTimeout(timeout);
+			timeout = window.setTimeout(function(){module.wrapWideTables();}, 200);
+		});
+	},
+
+	wrapWideTables: function(){
+		var module = this;
+		if(!window.matchMedia(module.media).matches)
+			return;
+		jQuery(module.selector).each(function(){
+			var table = jQuery(this);
+			if(table.parents('table').length || table.parent().hasClass(module.classScroll))
+				return;
+			var container = table.parent();
+			if(this.getBoundingClientRect().width <= container.innerWidth() + 1)
+				return;
+			table.wrap('<div class="' + module.classScroll + '"></div>');
+			module.setMinWidthOfFixedTable(table);
+		});
+	},
+
+	/**
+	 *	Tables with fixed layout share the remaining width between columns without width.
+	 *	Scrollable, this would be nothing, so these columns get a minimum width.
+	 */
+	setMinWidthOfFixedTable: function(table){
+		if(table.css('table-layout') !== 'fixed')
+			return;
+		var module = this, widthFixed = 0, columnsFree = 0;
+		var columns = table.find('> colgroup > col');
+		if(!columns.length)
+			columns = table.find('> thead > tr:first > th, > tbody > tr:first > td');
+		columns.each(function(){
+			var width = jQuery(this).attr('width') || this.style.width || '';
+			if(/^\d+(px)?$/.test(String(width).trim()))
+				widthFixed += parseInt(width, 10) + 16;									//  + cell padding
+			else
+				columnsFree++;
+		});
+		if(columnsFree)
+			table.css('min-width', (widthFixed + columnsFree * module.widthFreeColumn) + 'px');
+	}
+};

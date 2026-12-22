@@ -17,7 +17,9 @@ class Controller_Share extends Controller
 	{
 		if( $this->request->getMethod()->isPost() ){
 			$captcha	= $this->request->get( 'captcha' );
-			if( $captcha !== $this->session->get( 'captcha' ) ){
+			$expected	= $this->session->get( 'captcha' );
+			$this->session->remove( 'captcha' );														//  code is valid only once
+			if( !is_string( $captcha ) || '' === $captcha || $captcha !== $expected ){
 				$this->messenger->noteError( $this->getWords( 'msg' )['errorCaptchaInvalid'] );
 				$this->restart( $uuid, TRUE );
 			}

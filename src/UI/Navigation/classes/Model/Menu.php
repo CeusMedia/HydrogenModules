@@ -143,43 +143,45 @@ class Model_Menu
 	{
 		if( isset( $_REQUEST[self::$pathRequestKey] ) && $path === NULL )
 			$path	= @utf8_decode( $_REQUEST[self::$pathRequestKey] );
-		$path		= $path ?: 'index';
-		$selected	= [];																			//  list of possibly selected links
-		foreach( $this->pageMap as $pagePath => $page ){											//  iterate link map
-			$page->active = FALSE;
-			if( $pagePath == $path ){																//  page path matches requested path
-				$selected[$pagePath]	= strlen( $path );											//  note page with the highest conformity (longest match length)
-				break;
-			}
-			$pathLength	= min( 1, strlen( $path ) );
+		$path		= trim( $path ?: 'index', '/' );
 
-			$parts	= explode( '/', $page->link );											//  parts of menu page link
-			for( $i=0; $i<strlen( $path ); $i++ ){													//  iterate requested path
-				if( !isset( $page->link[$i] ) ){													//  menu page link is finished
-					if( '/' === $path[$i] )															//  but path goes on
-						$i	+= 3;																	//  add bonus to rank of this page with if rest of path is action, only
-					break;																			//  break scan here
-				}
-				if( $path[$i] !== $page->link[$i] )													//  requested path and menu page path are not matching anymore
-					break;																			//  break scan here
+		foreach( $this->pages as $scopePages ){													//  reset all pages, including menus
+			foreach( $scopePages as $item ){														//  which may be missing in page map
+				$item->active	= FALSE;															//  (menus without path share the same map key)
+				foreach( $item->items as $subitem )
+					$subitem->active	= FALSE;
 			}
-			if( $i )
-				$selected[$page->path]	= $i / $pathLength;											//  qualification = number of matching characters relative to page link parts
 		}
-		arsort( $selected );																	//  sort link paths by its length, longest on top
+		$this->current	= NULL;
 
-		$paths	= array_keys( $selected );
-		if( $paths && $first = array_shift( $paths ) ){
-			$page	= $this->pageMap[$first];
-			$this->pageMap[$first]->active	= TRUE;
-			$this->current	= $this->pageMap[$first];
-			if( $page->parent ){
-				if( Entity_Menu_Item::TYPE_ITEM !== $this->pageMap[$page->parent]->type )
-					$this->pageMap[$page->parent]->active = TRUE;
+		$found	= NULL;
+		$rank	= -1;
+		foreach( $this->pageMap as $page ){														//  iterate link map
+			$page->active	= FALSE;
+			$link	= trim( $page->link, '/' );
+			if( '' === $link || Entity_Menu_Item::TYPE_MENU === $page->type )						//  skip menus and pages without link
+				continue;
+			if( $link === $path )																	//  page link equals requested path
+				$pageRank	= PHP_INT_MAX;															//  best possible match
+			else if( str_starts_with( $path, $link.'/' ) )											//  requested path is below page link (e.g. action or ID)
+				$pageRank	= strlen( $link );														//  rank by length: longer link is more specific
+			else																					//  not matching on whole path segments
+				continue;
+			if( $pageRank > $rank ){																//  first of equally ranked pages wins
+				$found	= $page;
+				$rank	= $pageRank;
 			}
-			return $page->path;																		//  return longest link path
 		}
-		return '';
+		if( NULL === $found )
+			return '';
+
+		$found->active	= TRUE;
+		$this->current	= $found;
+		foreach( $this->pages as $scopePages )													//  mark menu containing found page
+			foreach( $scopePages as $item )
+				if( Entity_Menu_Item::TYPE_MENU === $item->type && in_array( $found, $item->items, TRUE ) )
+					$item->active	= TRUE;
+		return $found->path;
 	}
 
 	/**
