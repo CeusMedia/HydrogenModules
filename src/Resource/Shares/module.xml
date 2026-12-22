@@ -13,7 +13,7 @@ This resource must be available for visitors, too.
 This module will need the sever router module and a route.
 		]]></description>
 	<category>Resource</category>
-	<version>0.2.6</version>
+	<version>0.2.7</version>
 	<log version="0.1">Initial prototype.</log>
 	<log version="0.2">Separation to Hydrogen module.</log>
 	<log version="0.2.1">Add missing template.</log>
@@ -22,6 +22,7 @@ This module will need the sever router module and a route.
 	<log version="0.2.4">Code update.</log>
 	<log version="0.2.5">Add model entity.</log>
 	<log version="0.2.6">Extract hard-coded texts to locales (de, en).</log>
+	<log version="0.2.7">Fix bypass of CAPTCHA by sending no code and allow each code only once.</log>
 	<company site="https://ceusmedia.de/">Ceus Media</company>
 	<author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
 	<license source="https://www.gnu.org/licenses/gpl-3.0.txt">GPL 3</license>

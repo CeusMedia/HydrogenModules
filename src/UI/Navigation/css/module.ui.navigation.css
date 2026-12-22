@@ -142,3 +142,49 @@ body.nav-sidebar #layout-container #layout-nav div.brand > a > img {
 		cursor: pointer;
 		}
 	}
+
+/*  --  CONTENT BESIDE SIDEBAR  --  */
+/*  Bootstrap 2 sizes its layout for the full viewport, but beside the sidebar the field is 240px narrower  */
+@media (max-width: 1199px) {
+	body.nav-sidebar #layout-field .btn-group {
+		white-space: normal;														/*  let wide button groups wrap instead of leaving their container  */
+		}
+	}
+@media (min-width: 768px) and (max-width: 979px) {
+	/*  stack grid columns and widen inputs like Bootstrap does on phones  */
+	body.nav-sidebar #layout-field .row-fluid [class*="span"],
+	body.nav-sidebar #layout-field .row [class*="span"] {
+		float: none;
+		display: block;
+		width: 100%;
+		margin-left: 0;
+		box-sizing: border-box;
+		}
+	body.nav-sidebar #layout-field .row {
+		margin-left: 0;
+		}
+	body.nav-sidebar #layout-field input[class*="span"],
+	body.nav-sidebar #layout-field select[class*="span"],
+	body.nav-sidebar #layout-field textarea[class*="span"],
+	body.nav-sidebar #layout-field .uneditable-input {
+		display: block;
+		width: 100%;
+		min-height: 30px;
+		box-sizing: border-box;
+		}
+	}
+@media (max-width: 979px) {
+	body.nav-sidebar #layout-field {
+		overflow-wrap: break-word;													/*  break overlong words like paths, which would widen the page  */
+		}
+	/*  tables wider than the field are wrapped into this scroll box by module.ui.navigation.sidebar.js  */
+	body.nav-sidebar #layout-field .nav-sidebar-table-scroll {
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+		max-width: 100%;
+		margin-bottom: 20px;														/*  margin of Bootstrap table  */
+		}
+	body.nav-sidebar #layout-field .nav-sidebar-table-scroll > table {
+		margin-bottom: 0;
+		}
+	}
