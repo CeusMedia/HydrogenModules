@@ -38,6 +38,10 @@ class ModuleTest extends BaseTestCase
 		parent::setUp();
 		if( '' === self::$host )
 			$this->markTestSkipped( 'No InfluxDB configuration provided' );
+		$socket	= @fsockopen( self::$host, self::$port ?? 8086, $errorCode, $errorMessage, 2 );
+		if( FALSE === $socket )
+			$this->markTestSkipped( 'InfluxDB server is not reachable' );
+		fclose( $socket );
 
 		$this->installModule( 'Server:Measurement:InfluxDB', [
 			'host'		=> self::$host,
