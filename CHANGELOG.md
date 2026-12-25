@@ -10,9 +10,21 @@ All notable changes to this project are documented in this file.
 
 - Fixed: deprecations of PHP 8.4 and 8.5 in several modules: implicitly nullable parameters, casts `(boolean)` and `(integer)`, `case` followed by semicolon and `curl_close()`
 
+### Base:User:Provision (0.2.2 → 0.2.3), Manage:Projects (0.7.7 → 0.7.8)
+
+- Password of user entities is set to NULL instead of unsetting the property, since reading an unset property leads to an error
+
+### Info:Events (0.2.7 → 0.2.8)
+
+- Removed needless check in calendar
+
 ### Resource:Database (0.4.3 → 0.4.4)
 
 - Fixed: connecting failed on PHP 8.5, since constants like `PDO::MYSQL_ATTR_INIT_COMMAND` are deprecated, now `Pdo\Mysql::ATTR_INIT_COMMAND` is used if available
+
+### Resource:Pages (0.9.6 → 0.9.7)
+
+- Fixed: saving pages to file removed the property `template` from page entities having the default template
 
 ### UI:TEA (0.3 → 0.3.1)
 

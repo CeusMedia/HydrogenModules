@@ -285,13 +285,12 @@ class Model_Page_ByConfig
 			$item['action']		= $page->action;
 		}
 
-		if( isset( $page->template ) && 'default' === $page->template )
-			unset( $page->template );
-
 		$optionals	= ['desc', 'icon', 'access', 'template'/*, 'rank'*/];
 		foreach( $optionals as $option )
 			if( '' !== ( $page->$option ?? '' ) )
 				$item[$option]	= $page->$option;
+		if( 'default' === ( $item['template'] ?? '' ) )											//  default template needs no note
+			unset( $item['template'] );
 
 		if( Model_Page_ByDatabase::TYPE_BRANCH === $page->type ){	//  add subpages (at the end for better readable json structure)
 			$item['pages']	= [];

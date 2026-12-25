@@ -104,7 +104,7 @@ class Model_Project extends Model
 		$users		= [];
 		/** @var Entity_User $user */
 		foreach( $modelUser->getAll( $conditions, $orders ) as $user ){
-			unset( $user->password );
+			$user->password	= NULL;
 			$users[$user->userId]	= $user;
 		}
 		return $users;

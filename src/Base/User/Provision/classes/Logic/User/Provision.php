@@ -463,7 +463,7 @@ class Logic_User_Provision extends Logic
 		$user	= $this->modelUser->get( $userId );
 		if( !$user )
 			throw new OutOfRangeException( 'User ID '.$userId.' is not existing' );
-		unset( $user->password );
+		$user->password	= NULL;
 		return $user;
 	}
 
