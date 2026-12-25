@@ -35,7 +35,7 @@ class Controller_Manage_Content_Image extends Controller
 	 *	@return		void
 	 *	@throws		\Psr\SimpleCache\InvalidArgumentException
 	 */
-	public function addFolder( string $folderHash = NULL ): void
+	public function addFolder( ?string $folderHash = NULL ): void
 	{
 		$this->setPathFromHash( $folderHash ?? '' );
 		if( $this->request->has( 'save' ) ){
@@ -114,7 +114,7 @@ class Controller_Manage_Content_Image extends Controller
 	 *	@return		void
 	 *	@throws		\Psr\SimpleCache\InvalidArgumentException
 	 */
-	public function editFolder( string $folderHash = NULL ): void
+	public function editFolder( ?string $folderHash = NULL ): void
 	{
 		$words		= (object) $this->getWords( 'msg' );
 		$folderPath	= $this->setPathFromHash( $folderHash ?? '' );
@@ -214,7 +214,7 @@ class Controller_Manage_Content_Image extends Controller
 		$this->addData( 'imageMegaPixels', round( $megapixels, $megapixels < 1 ? 2 : 1 ) );
 	}
 
-	public function index( string $folderHash = NULL ): void
+	public function index( ?string $folderHash = NULL ): void
 	{
 		$words		= (object) $this->getWords( 'msg' );
 		$this->setPathFromHash( $folderHash ?? '' );
@@ -278,7 +278,7 @@ class Controller_Manage_Content_Image extends Controller
 	 *	@param		?string		$folderHash
 	 *	@return		void
 	 */
-	public function removeFolder( string $folderHash = NULL ): void
+	public function removeFolder( ?string $folderHash = NULL ): void
 	{
 		$words		= (object) $this->getWords( 'msg' );
 		$folderPath	= $this->setPathFromHash( $folderHash );

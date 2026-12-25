@@ -113,7 +113,7 @@ class Controller_Auth_Local extends Controller
 //		$this->cookie->remove( 'auth_remember' );
 		$this->addData( 'from', $from );													//  forward redirect URL to form action
 		$this->addData( 'login_username', $username );
-		$this->addData( 'login_remember', (boolean) $this->cookie->get( 'auth_remember' ) );
+		$this->addData( 'login_remember', (bool) $this->cookie->get( 'auth_remember' ) );
 
 		$useRegisterByConfig	= $this->moduleConfig->get( 'register' ) && $this->moduleConfigAuth->get( 'register' );
 		$useRegisterByLimit		= !$this->limiter || !$this->limiter->denies( 'Auth.Local.Login:register' );

@@ -16,7 +16,7 @@ class HTML/* extends \CeusMedia\Common\UI\HTML\Elements*/
 	public static string $prefixIdInput	= 'input_';
 	public static string $prefixIdForm	= 'form_';
 
-	public static function Abbr( string $label, string $title = NULL ): string
+	public static function Abbr( string $label, ?string $title = NULL ): string
 	{
 		return self::Tag( 'abbr', $label, ['title' => $title] );
 	}
@@ -38,7 +38,7 @@ class HTML/* extends \CeusMedia\Common\UI\HTML\Elements*/
 		);
 	}
 
-	public static function Checkbox( string $name, $value, bool $checked = FALSE, string $class = NULL, bool $readonly = NULL ): string
+	public static function Checkbox( string $name, $value, bool $checked = FALSE, ?string $class = NULL, ?bool $readonly = NULL ): string
 	{
 		$attributes	= [
 			'type'		=> 'checkbox',
@@ -74,12 +74,12 @@ class HTML/* extends \CeusMedia\Common\UI\HTML\Elements*/
 		return self::Tag( 'dl', join( $definitions ) );
 	}
 
-	public static function Fields( $content, string $class = NULL ): string
+	public static function Fields( $content, ?string $class = NULL ): string
 	{
 		return self::Tag( 'fieldset', $content, ['class' => $class] );
 	}
 
-	public static function File( string $name, string $class = NULL, bool $readonly = NULL ): string
+	public static function File( string $name, ?string $class = NULL, ?bool $readonly = NULL ): string
 	{
 		$attributes	= [
 			'type'		=> 'file',
@@ -108,33 +108,33 @@ class HTML/* extends \CeusMedia\Common\UI\HTML\Elements*/
 		return self::Tag( 'form', $content, $attributes );
 	}
 
-	public static function H2( string $label, string $class = NULL ): string
+	public static function H2( string $label, ?string $class = NULL ): string
 	{
 		return self::Heading( 2, $label, $class );
 	}
 
-	public static function H3( string $label, string $class = NULL ): string
+	public static function H3( string $label, ?string $class = NULL ): string
 	{
 		return self::Heading( 3, $label, $class );
 	}
 
-	public static function H4( string $label, string $class = NULL ): string
+	public static function H4( string $label, ?string $class = NULL ): string
 	{
 		return self::Heading( 4, $label, $class );
 	}
 
-	public static function Heading( string $level, string $label, string $class = NULL ): string
+	public static function Heading( string $level, string $label, ?string $class = NULL ): string
 	{
 		return self::Tag( 'h'.$level, htmlentities( $label, ENT_COMPAT, 'UTF-8' ), ['class' => $class] );
 	}
 
-	public static function Icon( string $key, bool $white = NULL ): string
+	public static function Icon( string $key, ?bool $white = NULL ): string
 	{
 		$class		= "icon-".$key.( $white ? " icon-white" : "" );
 		return self::Tag( 'i', '', ['class' => $class] );
 	}
 
-	public static function Image( string $source, string $title, string $class = NULL, array $attributes = [] ): string
+	public static function Image( string $source, string $title, ?string $class = NULL, array $attributes = [] ): string
 	{
 		$attributes['class']	= htmlentities( $class, ENT_QUOTES, 'UTF-8' );
 		$attributes['src']		= htmlentities( $source, ENT_QUOTES, 'UTF-8' );
@@ -142,7 +142,7 @@ class HTML/* extends \CeusMedia\Common\UI\HTML\Elements*/
 		return self::Tag( 'img', NULL, $attributes );
 	}
 
-	public static function Input( string $name, $value, string $class = NULL, bool $readonly = NULL ): string
+	public static function Input( string $name, $value, ?string $class = NULL, ?bool $readonly = NULL ): string
 	{
 		$attributes	= [
 			'type'		=> 'text',
@@ -157,7 +157,7 @@ class HTML/* extends \CeusMedia\Common\UI\HTML\Elements*/
 		return self::Tag( 'input', NULL, $attributes );
 	}
 
-	public static function Label( string $inputName = NULL, $content, string $class = NULL, string $acronym = NULL, string $suffix = NULL ): string
+	public static function Label( ?string $inputName, $content, ?string $class = NULL, ?string $acronym = NULL, ?string $suffix = NULL ): string
 	{
 		if( $acronym )
 			$content	= self::Tag( 'abbr', $content, ['title' => $acronym] );
@@ -170,12 +170,12 @@ class HTML/* extends \CeusMedia\Common\UI\HTML\Elements*/
 		return self::Tag( 'label', $content, $attributes );
 	}
 
-	public static function Legend( $content, string $class = NULL ): string
+	public static function Legend( $content, ?string $class = NULL ): string
 	{
 		return self::Tag( 'legend', $content, ['class' => $class] );
 	}
 
-	public static function Li( $content, string $class = NULL ): string
+	public static function Li( $content, ?string $class = NULL ): string
 	{
 		return self::Tag( 'li', $content, ['class' => $class] );
 	}
@@ -185,14 +185,14 @@ class HTML/* extends \CeusMedia\Common\UI\HTML\Elements*/
 		return self::Li( $content, $class );
 	}
 
-	public static function Link( string $href, string $label, string $class = NULL ): string
+	public static function Link( string $href, string $label, ?string $class = NULL ): string
 	{
 		$attributes['href']		= htmlentities( $href, ENT_QUOTES, 'UTF-8' );
 		$attributes['class']	= htmlentities( $class, ENT_QUOTES, 'UTF-8' );
 		return self::Tag( 'a', $label, $attributes );
 	}
 
-	public static function LinkButton( string $href, string $label, string $class = NULL ): string
+	public static function LinkButton( string $href, string $label, ?string $class = NULL ): string
 	{
 		$attributes['onclick']	= 'document.location.href=\''.$href.'\'';
 		$attributes['class']	= $class;
@@ -218,7 +218,7 @@ class HTML/* extends \CeusMedia\Common\UI\HTML\Elements*/
 		return HtmlElements::Options( $items, $selected );
 	}
 
-	public static function Password( string $name, string $class = NULL, bool $readonly = NULL ): string
+	public static function Password( string $name, ?string $class = NULL, ?bool $readonly = NULL ): string
 	{
 		$attributes		= [
 			'type'		=> 'password',
@@ -230,7 +230,7 @@ class HTML/* extends \CeusMedia\Common\UI\HTML\Elements*/
 		return self::Tag( 'input', NULL, $attributes );
 	}
 
-	public static function Select( string $name, $options, string $class = NULL, bool $readonly = NULL, string $onChange = NULL ): string
+	public static function Select( string $name, $options, ?string $class = NULL, ?bool $readonly = NULL, ?string $onChange = NULL ): string
 	{
 		if( is_array( $options ) ){
 			$selected	= $options['_selected'] ?? NULL;
@@ -261,7 +261,7 @@ class HTML/* extends \CeusMedia\Common\UI\HTML\Elements*/
 		return HtmlTag::create( $nodeName, $content, $attributes );
 	}
 
-	public static function Text( string $name, $content, string $class = NULL, int $numberRows = NULL, bool $readonly = NULL ): string
+	public static function Text( string $name, $content, ?string $class = NULL, ?int $numberRows = NULL, ?bool $readonly = NULL ): string
 	{
 		$content	= htmlspecialchars( $content, ENT_COMPAT, 'UTF-8' );
 		$attributes	= [

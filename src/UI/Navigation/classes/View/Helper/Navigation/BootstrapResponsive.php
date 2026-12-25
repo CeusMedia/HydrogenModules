@@ -104,7 +104,7 @@ class View_Helper_Navigation_BootstrapResponsive
 		return $this;
 	}
 
-	public function setLogo( string $title, string $url = NULL, string $icon = NULL ): self
+	public function setLogo( string $title, ?string $url = NULL, ?string $icon = NULL ): self
 	{
 		$this->logoTitle	= $title;
 		$this->logoLink		= $url;

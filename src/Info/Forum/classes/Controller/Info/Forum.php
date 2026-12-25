@@ -169,7 +169,7 @@ class Controller_Info_Forum extends Controller
 	 *	@param		bool|NULL		$downwards
 	 *	@return		void
 	 */
-	public function rankTopic( int|string $topicId, bool $downwards = NULL ): void
+	public function rankTopic( int|string $topicId, ?bool $downwards = NULL ): void
 	{
 		$words		= (object) $this->getWords( 'msg' );
 		$direction	= $downwards ? +1 : -1;
@@ -361,7 +361,7 @@ class Controller_Info_Forum extends Controller
 	 *	@throws		ReflectionException
 	 *	@throws		\Psr\SimpleCache\InvalidArgumentException
 	 */
-	protected function informThreadUsersAboutPost( int|string $threadId, int|string $postId = NULL ): void
+	protected function informThreadUsersAboutPost( int|string $threadId, int|string|NULL $postId = NULL ): void
 	{
 		$logicMail	= Logic_Mail::getInstance( $this->env );
 		if( !( $thread = $this->modelThread->get( $threadId ) ) )

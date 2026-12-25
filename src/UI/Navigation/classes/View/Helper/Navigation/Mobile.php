@@ -56,9 +56,9 @@ class View_Helper_Navigation_Mobile
 		return HtmlTag::create( 'div', $list, ['id' => 'menu', 'class' => 'mm-hidden'] );
 	}
 
-	public function setInverse( bool $boolean = NULL ): self
+	public function setInverse( ?bool $boolean = NULL ): self
 	{
-		$this->inverse	= (boolean) $boolean;
+		$this->inverse	= (bool) $boolean;
 		return $this;
 	}
 

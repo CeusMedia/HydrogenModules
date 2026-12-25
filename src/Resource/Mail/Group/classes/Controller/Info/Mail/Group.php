@@ -117,7 +117,7 @@ class Controller_Info_Mail_Group extends Controller
 	 *	@return		void
 	 *	@throws		ReflectionException
 	 */
-	public function join( string $groupId = NULL ): void
+	public function join( ?string $groupId = NULL ): void
 	{
 		if( $this->request->has( 'save' ) ){
 			$address	= trim( $this->request->get( 'address' ) );

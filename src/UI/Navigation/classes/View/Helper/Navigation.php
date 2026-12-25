@@ -28,7 +28,7 @@ class View_Helper_Navigation
 		return $this->menu;
 	}
 
-	public function render( string $scope = 'main', string $class = NULL, string $style = NULL ): string
+	public function render( string $scope = 'main', ?string $class = NULL, ?string $style = NULL ): string
 	{
 		$class		= $class ?: $this->moduleConfig->get( 'render.desktop.class' );
 		$style		= $style ?: $this->moduleConfig->get( 'render.desktop.style' );
@@ -53,9 +53,9 @@ class View_Helper_Navigation
 		return $this;
 	}
 
-	public function setInverse( bool $boolean = NULL ): self
+	public function setInverse( ?bool $boolean = NULL ): self
 	{
-		$this->inverse	= (boolean) $boolean;
+		$this->inverse	= (bool) $boolean;
 		return $this;
 	}
 
@@ -65,7 +65,7 @@ class View_Helper_Navigation
 		return $this;
 	}
 
-	public function setLogo( string $title, string $url = NULL, string $icon = NULL ): self
+	public function setLogo( string $title, ?string $url = NULL, ?string $icon = NULL ): self
 	{
 		$this->logoTitle	= $title;
 		$this->logoLink		= $url;

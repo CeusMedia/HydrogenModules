@@ -6,6 +6,18 @@ All notable changes to this project are documented in this file.
 
 ## [1.1.2] — Unreleased
 
+### PHP 8.5
+
+- Fixed: deprecations of PHP 8.4 and 8.5 in several modules: implicitly nullable parameters, casts `(boolean)` and `(integer)`, `case` followed by semicolon and `curl_close()`
+
+### Resource:Database (0.4.3 → 0.4.4)
+
+- Fixed: connecting failed on PHP 8.5, since constants like `PDO::MYSQL_ATTR_INIT_COMMAND` are deprecated, now `Pdo\Mysql::ATTR_INIT_COMMAND` is used if available
+
+### UI:TEA (0.3 → 0.3.1)
+
+- Fixed: filters and plugins of Simple Template Engine, enabled in module configuration, have never been registered and led to warnings on PHP 8
+
 ### Resource:Mail (1.2.0 → 1.2.1)
 
 - New logic class `Logic_Mail_Sender`: resolves receiver, holds the configured transport and sends mails

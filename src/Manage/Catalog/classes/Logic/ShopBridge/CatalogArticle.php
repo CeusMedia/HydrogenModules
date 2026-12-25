@@ -106,7 +106,7 @@ class Logic_ShopBridge_CatalogArticle extends Logic_ShopBridge_Abstract
 	 */
 	public function getPrice( int|string $articleId, int $amount = 1 ): float
 	{
-		$amount		= abs( (integer) $amount );
+		$amount		= abs( (int) $amount );
 		return (float) $this->check( $articleId )->price * $amount;
 	}
 
@@ -130,7 +130,7 @@ class Logic_ShopBridge_CatalogArticle extends Logic_ShopBridge_Abstract
 	 */
 	public function getTax( int|string $articleId, int $amount = 1 ): float
 	{
-		$amount		= abs( (integer) $amount );												//  sanitize amount
+		$amount		= abs( (int) $amount );												//  sanitize amount
 		$price		= $this->check( $articleId )->price;									//  get price of article
 		if( $this->taxIncluded )															//  tax is already included in price
 			return $price * $this->taxPercent / ( 100 + $this->taxPercent );				//  calculate tax within price

@@ -465,7 +465,7 @@ class Controller_Manage_Project extends Controller
 	 *	@param		string|NULL		$projectId
 	 *	@return		void
 	 */
-	public function setDefault( string $projectId = NULL ): void
+	public function setDefault( ?string $projectId = NULL ): void
 	{
 		$this->checkUserProjects();
 		$projectId	= $projectId ?: $this->request->get( 'projectId' );

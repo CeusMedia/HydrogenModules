@@ -93,7 +93,7 @@ class Controller_Manage_Catalog_Article extends Controller
 	 *	@param		string|NULL		$tag
 	 *	@return		void
 	 */
-	public function addTag( int|string $articleId, string $tag = NULL ): void
+	public function addTag( int|string $articleId, ?string $tag = NULL ): void
 	{
 		$tag	= $tag ?: $this->request->get( 'tag' );
 		$this->logic->addArticleTag( $articleId, $tag );

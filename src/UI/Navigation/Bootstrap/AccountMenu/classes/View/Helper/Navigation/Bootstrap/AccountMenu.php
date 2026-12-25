@@ -42,7 +42,7 @@ class View_Helper_Navigation_Bootstrap_AccountMenu
 	 *	@deprecated 	use menu instead by calling setLinks
 	 *	@todo   		to be removed in version 0.8
 	 */
-	public function addInsideLink( string $path, string $label, string $icon = NULL ): self
+	public function addInsideLink( string $path, string $label, ?string $icon = NULL ): self
 	{
 		$this->linksInside[]	= (object)[
 			'icon'		=> $icon,
@@ -66,7 +66,7 @@ class View_Helper_Navigation_Bootstrap_AccountMenu
 	 *	@deprecated 	use menu instead by calling setLinks
 	 *	@todo   		to be removed in version 0.8
 	 */
-	public function addOutsideLink( string $path, string $label, string $icon = NULL ): self
+	public function addOutsideLink( string $path, string $label, ?string $icon = NULL ): self
 	{
 		$this->linksOutside[]	= (object) [
 			'icon'		=> $icon,
@@ -243,31 +243,31 @@ class View_Helper_Navigation_Bootstrap_AccountMenu
 	 *	@deprecated		use method showAvatar instead
 	 *	@todo   		to be removed in version 0.8
 	 */
-	public function useAvatar( bool $boolean = NULL ): self
+	public function useAvatar( ?bool $boolean = NULL ): self
 	{
 		$this->showAvatar( $boolean );
 		return $this;
 	}
 
-	public function showAvatar( bool $boolean = NULL ): self
+	public function showAvatar( ?bool $boolean = NULL ): self
 	{
 		$this->showAvatar		= $boolean;
 		return $this;
 	}
 
-	public function showEmail( bool $boolean = NULL ): self
+	public function showEmail( ?bool $boolean = NULL ): self
 	{
 		$this->showEmail		= $boolean;
 		return $this;
 	}
 
-	public function showFullname( bool $boolean = NULL ): self
+	public function showFullname( ?bool $boolean = NULL ): self
 	{
 		$this->showFullname		= $boolean;
 		return $this;
 	}
 
-	public function showUsername( bool $boolean = NULL ): self
+	public function showUsername( ?bool $boolean = NULL ): self
 	{
 		$this->showUsername		= $boolean;
 		return $this;

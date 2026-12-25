@@ -26,7 +26,7 @@ class View_Helper_Panel
 	protected ?string $foot;
 	protected ?string $head;
 
-	public static function create( Environment $env, string $head, string $body, string $foot, array $attributes = [], array $classes = [], string $theme = NULL, string $id = NULL ): static
+	public static function create( Environment $env, string $head, string $body, string $foot, array $attributes = [], array $classes = [], ?string $theme = NULL, ?string $id = NULL ): static
 	{
 		$instance	= new static( $env );
 		$instance->setHead( $head )->setBody( $body )->setFoot( $foot );
@@ -52,7 +52,7 @@ class View_Helper_Panel
 	 *	@static
 	 *	@return		string		Rendered output of this view helper component
 	 */
-	public static function renderStatic( Environment $env, string $head, string $body, string $foot, array $attributes = [], array $classes = [], string $theme = NULL, string $id = NULL ): string
+	public static function renderStatic( Environment $env, string $head, string $body, string $foot, array $attributes = [], array $classes = [], ?string $theme = NULL, ?string $id = NULL ): string
 	{
 		$instance	= static::create( $env, $head, $body, $foot, $attributes, $classes, $theme, $id );
 		return $instance->render();

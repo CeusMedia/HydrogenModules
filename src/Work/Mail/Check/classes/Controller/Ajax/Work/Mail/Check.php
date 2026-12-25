@@ -112,7 +112,7 @@ class Controller_Ajax_Work_Mail_Check extends AjaxController
 	 * @param string|NULL $label
 	 * @return string
 	 */
-	protected function renderCodeBadge( $check, string $label = NULL ): string
+	protected function renderCodeBadge( $check, ?string $label = NULL ): string
 	{
 		$code	= $check->code;
 		switch( (int) substr( $check->code, 0, 1 ) ){

@@ -253,7 +253,7 @@ class Logic_Payment_Stripe extends Logic
 	 *	@return		string
 	 *	@todo		implement $userId
 	 */
-	public function getDefaultCurrency( int|string $userId = NULL ): string
+	public function getDefaultCurrency( int|string|NULL $userId = NULL ): string
 	{
 		return 'EUR';
 	}

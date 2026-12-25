@@ -43,7 +43,7 @@ class Controller_Admin_Module extends Controller
 	/**
 	 * @deprecated	use Logic_Module::installModule instead
 	 */
-	public function installModule( string $moduleId, int $installType = 0, bool $verbose = NULL ): bool
+	public function installModule( string $moduleId, int $installType = 0, ?bool $verbose = NULL ): bool
 	{
 		$config		= $this->env->getConfig();
 		$model		= new Model_Module( $this->env );

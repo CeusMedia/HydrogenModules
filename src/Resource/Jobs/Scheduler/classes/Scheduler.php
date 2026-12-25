@@ -76,7 +76,7 @@ class Scheduler extends ConsoleAbstraction
 		return $map;
 	}
 
-	public function __construct( Environment $env = NULL )
+	public function __construct( ?Environment $env = NULL )
 	{
 		parent::__construct( $env );
 		$this->moduleConfig		= $this->env->getConfig()->getAll( 'module.server_scheduler.', TRUE );

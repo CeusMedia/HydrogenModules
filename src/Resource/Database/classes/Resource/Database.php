@@ -79,6 +79,23 @@ class Resource_Database
 		return $this->connections[$key];
 	}
 
+	/**
+	 *	Returns name of constant of driver option.
+	 *	Since PHP 8.5 constants of drivers on class PDO are deprecated, like PDO::MYSQL_ATTR_INIT_COMMAND.
+	 *	They have been moved to classes of drivers with PHP 8.4, like Pdo\Mysql::ATTR_INIT_COMMAND.
+	 *	@param		string		$key		Option key, like ATTR_CASE or MYSQL_ATTR_INIT_COMMAND
+	 *	@return		string
+	 */
+	protected static function getDriverOptionConstant( string $key ): string
+	{
+		if( str_starts_with( $key, 'MYSQL_' ) ){
+			$constant	= 'Pdo\Mysql::'.substr( $key, 6 );
+			if( defined( $constant ) )
+				return $constant;
+		}
+		return 'PDO::'.$key;
+	}
+
 	protected function realizeDriverOptions(): array
 	{
 		$options	= array_merge(																	//  merge option pairs ...
@@ -108,11 +125,12 @@ class Resource_Database
 					$value	= 'PDO::FETCH_'.$value;													//  extend value by PDO prefix
 				}
 			}
-			if( !defined( "PDO::".$key ) )												//  no PDO constant for option key
+			$constant	= self::getDriverOptionConstant( $key );
+			if( !defined( $constant ) )															//  no PDO constant for option key
 				throw new InvalidArgumentException( 'Unknown constant PDO::'.$key );		//  quit with exception
 			if( is_string( $value ) && preg_match( "/^[A-Z][A-Z0-9_:]+$/", $value ) )		//  option value is a constant name
 				$value	= constant( $value );														//  replace option value string by constant value
-			$list[constant( "PDO::".$key )]	= $value;										//  note option
+			$list[constant( $constant )]	= $value;												//  note option
 		}
 		return $list;
 	}

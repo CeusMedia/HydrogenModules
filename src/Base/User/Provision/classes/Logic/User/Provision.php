@@ -530,7 +530,7 @@ class Logic_User_Provision extends Logic
 	 *	@param		int|string|NULL		$productId
 	 *	@return		array
 	 */
-	public function getUserLicensesFromUser( int|string $userId, int|string $productId = NULL ): array
+	public function getUserLicensesFromUser( int|string $userId, int|string|NULL $productId = NULL ): array
 	{
 		$indices		= ['userId' => $userId];
 		if( $productId )
@@ -593,7 +593,7 @@ class Logic_User_Provision extends Logic
 	 *	@param		int|string|NULL	$productId
 	 *	@return		array
 	 */
-	public function getUserLicenseKeysFromUser( int|string $userId, bool $activeOnly = NULL, int|string|NULL $productId = NULL ): array
+	public function getUserLicenseKeysFromUser( int|string $userId, ?bool $activeOnly = NULL, int|string|NULL $productId = NULL ): array
 	{
 		$indices	= [
 			'userId'	=> $userId,

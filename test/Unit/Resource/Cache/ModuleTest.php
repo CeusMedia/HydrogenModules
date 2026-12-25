@@ -80,9 +80,6 @@ class ModuleTest extends BaseTestCase
 	/** @noinspection PhpUnhandledExceptionInspection */
 	public function testFileCacheWithJsonEncoder()
 	{
-		if( !extension_loaded( 'msgpack' ) )
-			$this->markTestSkipped( 'Extension "msgpack" not installed' );
-
 		$text	= file_get_contents( __FILE__ );
 		$cache	= SimpleCacheFactory::createStorage( 'Folder', $this->pathApp.'.cache' );
 		$cache->setEncoder(JsonEncoder::class );
@@ -105,13 +102,13 @@ class ModuleTest extends BaseTestCase
 		$cache->clear();
 	}
 
-/*	protected function setUp(): void
-	{
-		parent::setUp();
-	}
-
 	protected function tearDown(): void
 	{
-		parent::setUp();
-	}*/
+		$path	= $this->pathApp.'.cache';
+		if( is_dir( $path ) ){
+			SimpleCacheFactory::createStorage( 'Folder', $path )->clear();
+			rmdir( $path );
+		}
+		parent::tearDown();
+	}
 }

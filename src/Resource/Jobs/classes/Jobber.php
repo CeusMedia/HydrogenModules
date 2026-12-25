@@ -29,7 +29,7 @@ class Jobber extends ConsoleApplication
 	protected ?string $mode					= NULL;
 	protected ?object $runningJob			= NULL;
 
-	public function __construct( Environment $env = NULL )
+	public function __construct( ?Environment $env = NULL )
 	{
 		parent::__construct( $env );															//  construct parent and call __onInit
 		$config				= $this->env->getConfig();

@@ -22,7 +22,7 @@ class Job_Mail_Queue extends Job_Abstract
 	public function sendQueuedMails(): void
 	{
 		$sleep		= (float) $this->options->get( 'queue.job.sleep' );
-		$limit		= (integer) $this->options->get( 'queue.job.limit' );
+		$limit		= (int) $this->options->get( 'queue.job.limit' );
 		set_time_limit( ( 5 + $sleep ) * $limit + 10 );
 
 		if( !$this->dryMode ){

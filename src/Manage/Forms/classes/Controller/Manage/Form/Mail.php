@@ -55,7 +55,7 @@ class Controller_Manage_Form_Mail extends Controller
 	 *	@param		bool		$reset
 	 *	@return		void
 	 */
-	public function filter( bool $reset = NULL ): void
+	public function filter( ?bool $reset = NULL ): void
 	{
 		if( $reset ){
 			foreach( $this->filters as $filter )

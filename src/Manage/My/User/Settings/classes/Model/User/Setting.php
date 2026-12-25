@@ -48,7 +48,7 @@ class Model_User_Setting extends Model
 	 *	@return		Dictionary
 	 *	@throws		ReflectionException
 	 */
-	public function applyConfig( int|string $userId = NULL, bool $hidePasswords = TRUE ): Dictionary
+	public function applyConfig( int|string|NULL $userId = NULL, bool $hidePasswords = TRUE ): Dictionary
 	{
 		$config		= $this->env->getConfig()->getAll( NULL, TRUE );	//  clone config dictionary
 		if( $userId === NULL )
@@ -79,7 +79,7 @@ class Model_User_Setting extends Model
 	 *	@return		Dictionary
 	 *	@throws		ReflectionException
 	 */
-	public static function applyConfigStatic( Environment $env, int|string $userId = NULL, bool $hidePasswords = TRUE ): Dictionary
+	public static function applyConfigStatic( Environment $env, int|string|NULL $userId = NULL, bool $hidePasswords = TRUE ): Dictionary
 	{
 		$model	= new Model_User_Setting( $env );
 		return $model->applyConfig( $userId, $hidePasswords );
@@ -90,10 +90,10 @@ class Model_User_Setting extends Model
 		switch( $type ){
 			case 'bool':
 			case 'boolean':
-				$value	= (boolean) $value;
+				$value	= (bool) $value;
 				break;
 			case 'integer':
-				$value	= (integer) $value;
+				$value	= (int) $value;
 				break;
 			case 'float':
 				$value	= (float) $value;

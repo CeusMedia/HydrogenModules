@@ -477,13 +477,13 @@ class Logic_Mail_Group extends Logic
 			'member'	=> $member,
 		];
 		switch( $status ){
-			case Model_Mail_Group_Member::STATUS_ACTIVATED;
+			case Model_Mail_Group_Member::STATUS_ACTIVATED:
 				$this->setMemberStatusToActivated( $group, $member );
 				break;
-			case Model_Mail_Group_Member::STATUS_DEACTIVATED;
+			case Model_Mail_Group_Member::STATUS_DEACTIVATED:
 				$this->setMemberStatusToDeactivated( $group, $member );
 				break;
-			case Model_Mail_Group_Member::STATUS_REJECTED;
+			case Model_Mail_Group_Member::STATUS_REJECTED:
 				$this->setMemberStatusToRejected( $group, $member );
 				break;
 		}
@@ -664,7 +664,7 @@ class Logic_Mail_Group extends Logic
 	 *	@return		bool|NULL
 	 *	@throws		ReflectionException
 	 */
-	protected function updateGroup( int|string $groupId, array $data, string $method = NULL ): ?bool
+	protected function updateGroup( int|string $groupId, array $data, ?string $method = NULL ): ?bool
 	{
 		$group		= $this->checkGroupId( $groupId );
 		$this->modelGroup->edit( $groupId, $data );

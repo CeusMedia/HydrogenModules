@@ -75,7 +75,7 @@ class Model_Module
 		return NULL;
 	}
 
-	public function getPath( string $moduleId = NULL ): string
+	public function getPath( ?string $moduleId = NULL ): string
 	{
 		if( $moduleId )
 			return $this->pathRepos.str_replace( '_', '/', $moduleId ).'/';

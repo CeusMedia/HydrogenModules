@@ -61,7 +61,7 @@ class Resource_Database_Connection extends DatabasePdoConnection
 	 *	@see		https://php.net/manual/en/pdo.drivers.php
 	 * @noinspection PhpMissingParentConstructorInspection
 	 */
-	public function __construct( string $dsn, ?string $username = NULL, ?string $password = NULL, array $driverOptions = [], Dictionary $moduleOptions = NULL )
+	public function __construct( string $dsn, ?string $username = NULL, ?string $password = NULL, array $driverOptions = [], ?Dictionary $moduleOptions = NULL )
 	{
 		$this->dsn				= $dsn;
 		$this->auth				= (object) ['username' => $username, 'password' => $password ];

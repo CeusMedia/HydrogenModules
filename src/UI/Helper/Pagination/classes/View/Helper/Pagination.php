@@ -31,7 +31,7 @@ class View_Helper_Pagination
 	 *	@param		?int			$count		...
 	 *	@return		void
 	 */
-	public function __construct( Environment $env, int $total = NULL, int $limit = NULL, int $page = NULL, int $count = NULL )
+	public function __construct( Environment $env, ?int $total = NULL, ?int $limit = NULL, ?int $page = NULL, ?int $count = NULL )
 	{
 		$this->env		= $env;
 		$this->total	= $total;

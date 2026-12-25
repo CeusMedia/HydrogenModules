@@ -228,7 +228,7 @@ class Controller_Manage_Download extends Controller
 	 *	@return		void
 	 *	@throws		\Psr\SimpleCache\InvalidArgumentException
 	 */
-	public function upload( int|string $folderId = NULL ): void
+	public function upload( int|string|NULL $folderId = NULL ): void
 	{
 		if( !in_array( 'upload', $this->rights ) )
 			$this->restart( NULL, TRUE );

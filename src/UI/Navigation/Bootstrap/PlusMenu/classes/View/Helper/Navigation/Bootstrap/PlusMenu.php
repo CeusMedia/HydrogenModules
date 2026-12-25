@@ -37,7 +37,7 @@ class View_Helper_Navigation_Bootstrap_PlusMenu extends Abstraction
 		return $this->render();
 	}
 
-	public function addLink( string $url, string $label, string $icon = NULL ): self
+	public function addLink( string $url, string $label, ?string $icon = NULL ): self
 	{
 		$this->links[]	= (object) [
 			'url'		=> $url,

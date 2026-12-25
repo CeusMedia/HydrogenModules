@@ -227,7 +227,7 @@ class Controller_Catalog extends Controller
 	 *	@throws		ReflectionException
 	 *	@throws		SimpleCacheInvalidArgumentException
 	 */
-	public function rss( int|string $categoryId = NULL ): void
+	public function rss( int|string|NULL $categoryId = NULL ): void
 	{
 		$options	= $this->env->getConfig()->getAll( 'module.catalog.feed.', TRUE );
 		$language	= $this->env->getLanguage()->getLanguage();
@@ -442,7 +442,7 @@ class Controller_Catalog extends Controller
 		$this->addData( 'limit', $limit );
 	}
 
-	public function tag( string $tagId = NULL ): void
+	public function tag( ?string $tagId = NULL ): void
 	{
 		if( !$tagId )
 			$this->restart( NULL, TRUE );

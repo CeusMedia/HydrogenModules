@@ -616,7 +616,7 @@ abstract class Mail_Abstract
 	 *	@param		int|string|NULL		$templateId		ID of template to use in favor of defaults (must be usable)
 	 *	@return		string						Fully rendered content
 	 */
-	protected function applyTemplateToText( string $content, int|string $templateId = NULL, array $additionalPlaceholders = [] ): string
+	protected function applyTemplateToText( string $content, int|string|NULL $templateId = NULL, array $additionalPlaceholders = [] ): string
 	{
 		$template	= $this->getTemplateToUse( $templateId, TRUE, FALSE );
 		if( !$template )

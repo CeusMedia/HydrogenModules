@@ -66,7 +66,7 @@ class Job_Abstract
 	 *	@throws		ReflectionException		if reflection of entity class property failed
 	 *	@throws		NotSupportedException	entity property is typed as union or intersection
 	 */
-	protected function setResult( int $status, int $count, object|array $data = NULL ): void
+	protected function setResult( int $status, int $count, object|array|NULL $data = NULL ): void
 	{
 		$this->results	= Entity_Job_Result::fromArray( [
 			'status'	=> $status,
@@ -99,7 +99,7 @@ class Job_Abstract
 	 *	@param		?string		$moduleId		Module ID of inheriting job
 	 *	@return		static
 	 */
-	public function noteJob( string $className, string $jobName, string $moduleId = NULL ): static
+	public function noteJob( string $className, string $jobName, ?string $moduleId = NULL ): static
 	{
 		$this->setJobClassName( $className );
 		$this->jobMethod	= $jobName;

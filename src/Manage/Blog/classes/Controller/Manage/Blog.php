@@ -159,7 +159,7 @@ class Controller_Manage_Blog extends Controller
 	 *	@param		bool|NULL		$reset
 	 *	@return		void
 	 */
-	public function filter( bool $reset = NULL ): void
+	public function filter( ?bool $reset = NULL ): void
 	{
 		if( $reset ){
 			$this->session->remove( 'filter_manage_blog_status' );
@@ -174,7 +174,7 @@ class Controller_Manage_Blog extends Controller
 	 *	@param		int|NULL		$page
 	 *	@return		void
 	 */
-	public function index( int $page = NULL ): void
+	public function index( ?int $page = NULL ): void
 	{
 		$filterStatus		= $this->session->get( 'filter_manage_blog_status' );
 		$filterCategoryId	= $this->session->get( 'filter_manage_blog_categoryId' );

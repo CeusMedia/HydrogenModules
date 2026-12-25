@@ -30,7 +30,8 @@ class BaseTestCase extends TestCase
 			'configFile'	=> 'config.ini'
 		];
 
-		require_once $this->pathApp.'vendor/autoload.php';
+		if( file_exists( $this->pathApp.'vendor/autoload.php' ) )									//  additional packages are optional
+			require_once $this->pathApp.'vendor/autoload.php';
 	}
 
 	/**
@@ -112,7 +113,8 @@ class BaseTestCase extends TestCase
 		$definition	= Environment\Resource\Module\Reader::load( $this->pathApp.'config/modules/'.$moduleFile.'.xml', $moduleId );
 		/** @var Environment\Resource\Module\Definition\File $file */
 		foreach( $definition->files->classes as $file )
-			unlink( $this->pathApp.'classes/'.$file->file );
+			if( file_exists( $this->pathApp.'classes/'.$file->file ) )
+				unlink( $this->pathApp.'classes/'.$file->file );
 
 		unlink( $this->pathApp.'config/modules/'.$moduleFile.'.xml' );
 	}

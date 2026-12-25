@@ -19,7 +19,7 @@ class Entity_Form_Transfer_Result
 	 *	@param		array			$errors
 	 *	@param		string|NULL		$trace
 	 */
-	public function __construct( int $status = NULL, array $errors = [], string $trace = NULL )
+	public function __construct( ?int $status = NULL, array $errors = [], ?string $trace = NULL )
 	{
 		if( NULL !== $status ){
 			if( !in_array( $status, Model_Form_Fill_Transfer::STATUSES ) )

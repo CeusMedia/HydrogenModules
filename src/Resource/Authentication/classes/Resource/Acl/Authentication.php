@@ -42,7 +42,7 @@ class Resource_Acl_Authentication extends Abstraction
 		$this->logic	= Logic_RoleRight::getInstance( $env );
 	}
 
-	public function index( string $controller = NULL, $roleId = NULL ): array
+	public function index( ?string $controller = NULL, $roleId = NULL ): array
 	{
 		if( $roleId === NULL ){
 			if( !$this->env->has( 'session' ) )

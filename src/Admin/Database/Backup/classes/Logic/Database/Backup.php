@@ -28,7 +28,7 @@ class Logic_Database_Backup extends Logic
 		return FALSE;
 	}
 
-	public function dump( string $comment = NULL ): string
+	public function dump( ?string $comment = NULL ): string
 	{
 		$filename	= "dump_".date( "Y-m-d_H:i:s" ).".sql";
 		$pathname	= $this->path.$filename;

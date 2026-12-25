@@ -203,7 +203,7 @@ $(document).ready(function(){
 	</div>';
 	}
 
-	protected function renderDay( DateTime $date, $orders, string $cellClass = NULL ): string
+	protected function renderDay( DateTime $date, $orders, ?string $cellClass = NULL ): string
 	{
 		$diff		= $this->today->diff( $date );
 		$isPast		= $diff->invert;

@@ -11,7 +11,7 @@ class View_Helper_HtmlDiff
 
 	protected ?string $html2	= NULL;
 
-	public function __construct( Environment $env = NULL, string $html1 = NULL, string $html2 = NULL )
+	public function __construct( ?Environment $env = NULL, ?string $html1 = NULL, ?string $html2 = NULL )
 	{
 		if( $env )
 			$this->setEnv( $env );

@@ -225,7 +225,7 @@ class Controller_Auth_Oauth extends Controller
 		}
 		$this->addData( 'from', $this->request->get( 'from' ) );									//  forward redirect URL to form action
 		$this->addData( 'login_username', $this->request->get( 'login_username' ) );
-		$this->addData( 'login_remember', (boolean) $this->cookie->get( 'auth_remember' ) );
+		$this->addData( 'login_remember', (bool) $this->cookie->get( 'auth_remember' ) );
 		$this->addData( 'useRemember', $this->moduleConfig->get( 'login.remember' ) );
 	}
 

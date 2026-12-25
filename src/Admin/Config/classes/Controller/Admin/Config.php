@@ -109,7 +109,7 @@ class Controller_Admin_Config extends Controller
 	 *	@param		string|NULL		$moduleId
 	 *	@return		void
 	 */
-	public function edit( string $moduleId = NULL ): void
+	public function edit( ?string $moduleId = NULL ): void
 	{
 		$words		= (object) $this->getWords( 'msg' );
 		$request	= $this->env->getRequest();

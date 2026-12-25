@@ -67,7 +67,7 @@ function renderFacts( array $facts ): string
  * @param string|NULL $label
  * @return string
  */
-function renderCodeBadge( $check, string $label = NULL ): string
+function renderCodeBadge( $check, ?string $label = NULL ): string
 {
 	$code	= $check->code;
 	switch( (int) substr( $check->code, 0, 1 ) ){

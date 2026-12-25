@@ -29,7 +29,7 @@ class Controller_Work_Mission_Archive extends Controller_Work_Mission
 	 *	@param		int|string|NULL		$missionId
 	 *	@return		void
 	 */
-	public function index( int|string $missionId = NULL ): void
+	public function index( int|string|NULL $missionId = NULL ): void
 	{
 		if( strlen( trim( $missionId ?? '' ) ) )
 			$this->restart( './work/mission/'.$missionId );

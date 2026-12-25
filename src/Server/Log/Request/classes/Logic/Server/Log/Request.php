@@ -23,7 +23,7 @@ class Logic_Server_Log_Request extends SharedLogic
 	 *	@return		int
 	 *	@throws		DateInvalidOperationException
 	 */
-	public function countRequestsOfCurrentIpToCurrentRequest( ?string $method = NULL, DateInterval|DateTime|int|string $since = NULL, DateInterval|DateTime|int|string $until = NULL ): int
+	public function countRequestsOfCurrentIpToCurrentRequest( ?string $method = NULL, DateInterval|DateTime|int|string|NULL $since = NULL, DateInterval|DateTime|int|string|NULL $until = NULL ): int
 	{
 		$path	= $this->env->getRequest()->get( 'path' );
 		$ip		= $_SERVER['REMOTE_ADDR'];
@@ -36,7 +36,7 @@ class Logic_Server_Log_Request extends SharedLogic
 	 *	@return		int
 	 *	@throws		DateInvalidOperationException
 	 */
-	public function countRequestsInInterval( DateInterval|DateTime|int|string $since = NULL, DateInterval|DateTime|int|string $until = NULL ): int
+	public function countRequestsInInterval( DateInterval|DateTime|int|string|NULL $since = NULL, DateInterval|DateTime|int|string|NULL $until = NULL ): int
 	{
 		if( NULL === $since && NULL === $until )
 			return 0;
@@ -64,7 +64,7 @@ class Logic_Server_Log_Request extends SharedLogic
 	 *	@return		int
 	 *	@throws		DateInvalidOperationException
 	 */
-	public function countRequestsOfIp( string $ip, ?string $method = NULL, ?string $path = NULL, DateInterval|DateTime|int|string $since = NULL, DateInterval|DateTime|int|string $until = NULL ): int
+	public function countRequestsOfIp( string $ip, ?string $method = NULL, ?string $path = NULL, DateInterval|DateTime|int|string|NULL $since = NULL, DateInterval|DateTime|int|string|NULL $until = NULL ): int
 	{
 		$indices	= ['ip'	=> $ip];
 		if( NULL !== $method )

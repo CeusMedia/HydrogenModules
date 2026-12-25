@@ -93,13 +93,13 @@ class View_Helper_Navigation_Bootstrap_Navbar extends Abstraction
 		return $this;
 	}
 
-	public function setContainer( bool $boolean = NULL ): self
+	public function setContainer( ?bool $boolean = NULL ): self
 	{
 		$this->container	= $boolean;
 		return $this;
 	}
 
-	public function setInverse( bool $boolean = NULL ): self
+	public function setInverse( ?bool $boolean = NULL ): self
 	{
 		$this->inverse	= $boolean;
 		return $this;
@@ -111,7 +111,7 @@ class View_Helper_Navigation_Bootstrap_Navbar extends Abstraction
 		return $this;
 	}
 
-	public function setLogo( string $title, string $url = NULL, string $icon = NULL ): self
+	public function setLogo( string $title, ?string $url = NULL, ?string $icon = NULL ): self
 	{
 		$this->logoTitle	= $title;
 		$this->logoLink		= $url;

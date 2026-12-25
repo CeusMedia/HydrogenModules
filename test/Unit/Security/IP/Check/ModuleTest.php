@@ -713,7 +713,6 @@ class ModuleTest extends BaseTestCase
 	{
 		$reflection	= new ReflectionClass($object);
 		$method		= $reflection->getMethod($methodName);
-		$method->setAccessible(true);
 		return $method->invoke($object, ...$args);
 	}
 
@@ -726,7 +725,6 @@ class ModuleTest extends BaseTestCase
 	{
 		$reflection	= new ReflectionClass($object);
 		$property	= $reflection->getProperty($propertyName);
-		$property->setAccessible(true);
 		return $property->getValue($object);
 	}
 }

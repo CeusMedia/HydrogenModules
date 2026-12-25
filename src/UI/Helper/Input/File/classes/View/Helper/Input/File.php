@@ -53,7 +53,7 @@ class View_Helper_Input_File
 		return $container;
 	}
 
-	public static function renderStatic( Environment $env, string $name = NULL, string $label = NULL, bool $required = FALSE, string $buttonClass = 'btn-primary' ): string
+	public static function renderStatic( Environment $env, ?string $name = NULL, ?string $label = NULL, bool $required = FALSE, string $buttonClass = 'btn-primary' ): string
 	{
 		$instance	= new self( $env );
 		if( $name )

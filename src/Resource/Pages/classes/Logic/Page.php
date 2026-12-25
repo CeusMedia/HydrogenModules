@@ -329,7 +329,7 @@ class Logic_Page extends Logic
 	 *	@throws		ReflectionException
 	 *	@throws		EnvironmentException
 	 */
-	public function updateFullpath( int|string $pageId, string $parentPath = NULL ): void
+	public function updateFullpath( int|string $pageId, ?string $parentPath = NULL ): void
 	{
 		$model	= $this->getPageModel();
 		/** @var Entity_Page $page */
@@ -493,7 +493,7 @@ class Logic_Page extends Logic
 	 *	@throws		ReflectionException
 	 *	@throws		EnvironmentException
 	 */
-	public function getPageModel( Environment $env = NULL, string $source = NULL ): Model_Page_ByDatabase|Model_Page_ByModules|Model_Page_ByConfig
+	public function getPageModel( ?Environment $env = NULL, ?string $source = NULL ): Model_Page_ByDatabase|Model_Page_ByModules|Model_Page_ByConfig
 	{
 		if( !empty( $this->model[$this->app] ) )
 			return $this->model[$this->app];

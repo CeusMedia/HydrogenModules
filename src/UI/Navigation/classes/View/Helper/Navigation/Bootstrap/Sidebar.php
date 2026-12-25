@@ -16,7 +16,7 @@ class View_Helper_Navigation_Bootstrap_Sidebar
 	protected ?string $style		= NULL;
 	protected ?object $helperAccountMenu	= NULL;
 
-	public function __construct( Environment $env, Model_Menu $menu = NULL )
+	public function __construct( Environment $env, ?Model_Menu $menu = NULL )
 	{
 		$this->env		= $env;
 		if( NULL !== $menu )
@@ -98,9 +98,9 @@ class View_Helper_Navigation_Bootstrap_Sidebar
 		return HtmlTag::create( 'div', $link, ['class' => 'brand'] );
 	}
 
-	public function setInverse( bool $boolean = NULL ): self
+	public function setInverse( ?bool $boolean = NULL ): self
 	{
-		$this->inverse	= (boolean) $boolean;
+		$this->inverse	= (bool) $boolean;
 		return $this;
 	}
 
@@ -110,7 +110,7 @@ class View_Helper_Navigation_Bootstrap_Sidebar
 		return $this;
 	}
 
-	public function setLogo( string $title, string $url = NULL, string $icon = NULL ): self
+	public function setLogo( string $title, ?string $url = NULL, ?string $icon = NULL ): self
 	{
 		$this->logoTitle	= $title;
 		$this->logoLink		= $url;

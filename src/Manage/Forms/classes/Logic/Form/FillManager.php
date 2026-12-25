@@ -12,7 +12,7 @@ class Logic_Form_FillManager extends Logic_Form_Fill
 	 *	@throws		DomainException			if type is not (form|fill)
 	 *	@throws		JsonException			if decoding JSON of fill data failed
 	 */
-	public function renderToCsv( string $type, array $ids, int $status = NULL ): string
+	public function renderToCsv( string $type, array $ids, ?int $status = NULL ): string
 	{
 		$types	= ['fill', 'form'];
 		if( !in_array( $type, $types, TRUE ) )

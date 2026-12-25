@@ -150,7 +150,6 @@ class Logic_Shop_Payment_PaypalOauth
 		curl_setopt( $ch, CURLOPT_POSTFIELDS, json_encode( $data ) );
 		$response	= curl_exec( $ch );
 		$httpcode	= curl_getinfo( $ch, CURLINFO_HTTP_CODE );
-		curl_close( $ch );
 
 		$this->modelPayment->edit( $paymentId, [
 			'request'	=> json_encode( $data ),
@@ -284,7 +283,6 @@ class Logic_Shop_Payment_PaypalOauth
 		curl_setopt( $ch, CURLOPT_POST, TRUE );
 
 		$response = curl_exec( $ch );
-		curl_close( $ch );
 		if( !$response )
 			throw new RuntimeException('Requesting access token for payment failed' );
 
@@ -307,7 +305,6 @@ class Logic_Shop_Payment_PaypalOauth
 		curl_setopt( $ch, CURLOPT_POST, TRUE );
 
 		$response = curl_exec( $ch );
-		curl_close( $ch );
 
 		if( !$response )
 			throw new RuntimeException( 'Reading order failed' );

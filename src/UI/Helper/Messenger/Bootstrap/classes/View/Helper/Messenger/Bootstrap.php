@@ -25,7 +25,7 @@ class View_Helper_Messenger_Bootstrap
 	 *	@param		bool		$linkResources
 	 *	@return		string
 	 */
-	public function render( string $timeFormat = NULL, bool $linkResources = FALSE ): string
+	public function render( ?string $timeFormat = NULL, bool $linkResources = FALSE ): string
 	{
 		$messages	= $this->env->getMessenger()->getMessages();
 		if( !$messages )
@@ -77,7 +77,7 @@ class View_Helper_Messenger_Bootstrap
 	 *	@param		bool			$linkResources
 	 *	@return		string
 	 */
-	public static function renderStatic( Environment $env, string $timeFormat = NULL, bool $linkResources = FALSE ): string
+	public static function renderStatic( Environment $env, ?string $timeFormat = NULL, bool $linkResources = FALSE ): string
 	{
 		if( !$env->getMessenger()->getMessages() )
 			return '';

@@ -6,7 +6,7 @@
 	<description><![CDATA[Support for several template engines.
 ]]></description>
 	<category>User Interface</category>
-	<version>0.3</version>
+	<version>0.3.1</version>
 	<files>
 		<class>Hook/UI/TEA.php</class>
 	</files>

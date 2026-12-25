@@ -100,27 +100,34 @@ class Hook_UI_TEA extends Hook
 		$messenger		= $this->env->getMessenger();
 		$regexPlugin	= "/^plugin\.([a-z0-9]+)$/i";											//  regular expression to detect STE plugin
 		$regexFilter	= "/^filter.([a-z0-9]+)$/i";											//  regular expression to detect STE filter
-		foreach( $moduleConfig->getAll( 'options.STE.', TRUE ) as $pair ){		//  iterate module configuration pairs
-			if( !$pair->value )																	//  if pair value is not positive
+		foreach( $moduleConfig->getAll( 'options.STE.', TRUE ) as $key => $value ){	//  iterate module configuration pairs
+			if( !$value )																		//  if pair value is not positive
 				continue;																		//  skip (for performance)
-			if( preg_match( $regexPlugin, $pair->key ) ){										//  configuration pair for STE plugin found
-				$plugin	= preg_replace( $regexPlugin, '\\1', $pair->key );			//  extract plugin name
+			if( preg_match( $regexPlugin, $key ) ){										//  configuration pair for STE plugin found
+				$plugin	= preg_replace( $regexPlugin, '\\1', $key );			//  extract plugin name
 				$class	= 'CeusMedia\\TemplateEngine\\Plugin\\'.ucfirst( $plugin );				//  anticipate plugin class name
 				if( !class_exists( $class ) ){													//  plugin class is NOT loadable
 					$message	= 'TEA: STE Plugin "%s" is missing class %s';
 					$messenger->noteFailure( sprintf( $message, $plugin, $class ) );
 					continue;
 				}
+				foreach( SimpleTemplateEngineTemplate::$plugins as $plugins )
+					foreach( $plugins as $registeredPlugin )
+						if( $registeredPlugin instanceof $class )								//  plugin has been registered by another environment
+							continue 3;
 				SimpleTemplateEngineTemplate::addPlugin( new $class );						//  register plugin globally on STE & skip to next pair
 			}
-			else if( preg_match( $regexFilter, $pair->key ) ){									//  configuration pair for active STE filter found
-				$filter	= preg_replace( $regexFilter, '\\1', $pair->key );			//  extract filter name
+			else if( preg_match( $regexFilter, $key ) ){									//  configuration pair for active STE filter found
+				$filter	= preg_replace( $regexFilter, '\\1', $key );			//  extract filter name
 				$class	= 'CeusMedia\\TemplateEngine\\Filter\\'.ucfirst( $filter );				//  anticipate filter class name
 				if( !class_exists( $class ) ){													//  filter class is loadable
 					$message	= 'TEA: STE Filter "%s" is missing class %s';
 					$messenger->noteFailure( sprintf( $message, $filter, $class ) );
 					continue;
 				}
+				foreach( SimpleTemplateEngineTemplate::$filters as $registeredFilter )
+					if( $registeredFilter instanceof $class )									//  filter has been registered by another environment
+						continue 2;
 				SimpleTemplateEngineTemplate::addFilter( new $class );						//  register filter globally on STE & skip to next pair
 			}
 		}

@@ -20,7 +20,7 @@ class Logic_Mail_Sent extends Logic
 	 *	@param		int				$offset			...
 	 *	@return		array<int|string,Mail>			List of mail IDs and objects
 	 */
-	public function getAll( array $criteria = NULL, int $limit = 10, int $offset = 0 ): array
+	public function getAll( ?array $criteria = NULL, int $limit = 10, int $offset = 0 ): array
 	{
 		$search		= new MailboxSearch();
 		$search->setLimit( min( 1000, max( 1, abs( $limit ) ) ) );

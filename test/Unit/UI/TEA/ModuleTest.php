@@ -6,6 +6,9 @@ use CeusMedia\HydrogenFramework\Environment\Web as WebEnvironment;
 use CeusMedia\HydrogenFramework\View;
 use CeusMedia\HydrogenModulesUnitTest\BaseTestCase;
 use CeusMedia\TemplateAbstraction\Factory;
+use CeusMedia\TemplateEngine\Filter\Code as CodeFilter;
+use CeusMedia\TemplateEngine\Plugin\Comments as CommentsPlugin;
+use CeusMedia\TemplateEngine\Template as SimpleTemplateEngineTemplate;
 
 class ModuleTest extends BaseTestCase
 {
@@ -40,6 +43,19 @@ class ModuleTest extends BaseTestCase
 		self::assertEquals( 'Hello Test '.$date, $content );
 	}
 
+	public function testHookEnvInit_registersFiltersAndPluginsOnce(): void
+	{
+		$this->createEnvironment();
+		$this->createEnvironment();
+
+		self::assertSame( ['code', 'strip'], array_keys( SimpleTemplateEngineTemplate::$filters ) );
+		self::assertInstanceOf( CodeFilter::class, SimpleTemplateEngineTemplate::$filters['code'] );
+
+		$plugins	= array_merge( ...SimpleTemplateEngineTemplate::$plugins );
+		self::assertCount( 1, $plugins );
+		self::assertInstanceOf( CommentsPlugin::class, $plugins[0] );
+	}
+
 	protected function setUp(): void
 	{
 		$templatePhp	= <<<'PHP'
@@ -53,7 +69,10 @@ Hello Test {{ date }}
 TWIG;
 
 		parent::setUp();
-		$this->installModule( 'UI:TEA' );
+		SimpleTemplateEngineTemplate::clear();
+		$this->installModule( 'UI:TEA', ['engine.Twig' => 'yes'] );
+		if( !is_dir( $this->pathApp.'templates' ) )
+			mkdir( $this->pathApp.'templates' );
 		file_put_contents( $this->pathApp.'templates/test.twig', $templateTwig );
 		file_put_contents( $this->pathApp.'templates/test.php', $templatePhp );
 	}
@@ -62,7 +81,10 @@ TWIG;
 	{
 		unlink( $this->pathApp.'templates/test.twig' );
 		unlink( $this->pathApp.'templates/test.php' );
+		if( [] === array_diff( scandir( $this->pathApp.'templates' ), ['.', '..'] ) )
+			rmdir( $this->pathApp.'templates' );
 		$this->uninstallModule( 'UI:TEA' );
+		SimpleTemplateEngineTemplate::clear();
 		parent::tearDown();
 	}
 }

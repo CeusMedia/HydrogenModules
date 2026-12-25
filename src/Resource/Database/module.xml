@@ -7,7 +7,7 @@
 	<title>Resource: Database</title>
 	<description><![CDATA[Database connection support.]]></description>
 	<category>Resource</category>
-	<version>0.4.3</version>
+	<version>0.4.4</version>
 	<log version="0.1">Initial prototype.</log>
 	<log version="0.2">Separation to Hydrogen module.</log>
 	<log version="0.3">Use CeusMedia:Common (on GitHub) instead of cmClasses (on GoogleCode).</log>
@@ -18,6 +18,7 @@
 	<log version="0.4.1">Support PHP 8.</log>
 	<log version="0.4.2">Split connection from resource to prepare connection pool.</log>
 	<log version="0.4.3">Use new log level system of ceus-media/database >=0.6.7.</log>
+	<log version="0.4.4">Support PHP 8.5 by using driver specific constants for MySQL options.</log>
 	<company site="https://ceusmedia.de/">Ceus Media</company>
 	<author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
 	<license source="https://www.gnu.org/licenses/gpl-3.0.txt">GPL 3</license>

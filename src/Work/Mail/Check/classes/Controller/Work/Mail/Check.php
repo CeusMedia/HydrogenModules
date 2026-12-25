@@ -476,7 +476,7 @@ class Controller_Work_Mail_Check extends Controller
 	 *	@throws		InvalidArgumentException		if group is not existing and strict mode is enabled
 	 *	@todo		Implement OAuth user focus for ASP solution
 	 */
-	protected function checkGroupId( string $groupId, bool $strict = TRUE, string $from = NULL, bool $withinModule = TRUE ): ?object
+	protected function checkGroupId( string $groupId, bool $strict = TRUE, ?string $from = NULL, bool $withinModule = TRUE ): ?object
 	{
 		if( $group = $this->modelGroup->get( $groupId ) )
 			return $group;

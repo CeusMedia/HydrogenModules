@@ -72,7 +72,7 @@ class Logic_UserToken extends Logic
 	 *	@param		string|NULL		$except
 	 *	@return		bool
 	 */
-	public function revokeByUserId( int|string $userId, string $except = NULL ): bool
+	public function revokeByUserId( int|string $userId, ?string $except = NULL ): bool
 	{
 		$indices	= [
 			'userId'		=> $userId,

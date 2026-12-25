@@ -15,7 +15,7 @@ class View_Helper_Navigation_Bootstrap_Dropdown
 	protected ?string $logoIcon		= NULL;
 	protected ?string $style		= NULL;
 
-	public function __construct( Environment $env, Model_Menu $menu = NULL )
+	public function __construct( Environment $env, ?Model_Menu $menu = NULL )
 	{
 		$this->env		= $env;
 		if( NULL !== $menu )
@@ -106,9 +106,9 @@ class View_Helper_Navigation_Bootstrap_Dropdown
 		] );
 	}
 
-	public function setInverse( bool $boolean = NULL ): self
+	public function setInverse( ?bool $boolean = NULL ): self
 	{
-		$this->inverse	= (boolean) $boolean;
+		$this->inverse	= (bool) $boolean;
 		return $this;
 	}
 

@@ -443,7 +443,6 @@ class Logic_IP_Check extends SharedLogic
 			$configKey	= $info['configKey'];
 			$content	= curl_multi_getcontent( $ch );
 			curl_multi_remove_handle( $mh, $ch );
-			curl_close( $ch );
 
 			$isListed	= FALSE;
 			if( FALSE !== $content ){

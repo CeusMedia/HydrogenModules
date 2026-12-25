@@ -510,7 +510,7 @@ class Controller_Catalog_Bookstore extends Controller
 	 *	@throws		SimpleCacheInvalidArgumentException
 	 *	@throws		ReflectionException
 	 */
-	public function tag( string $tagId = NULL ): void
+	public function tag( ?string $tagId = NULL ): void
 	{
 		if( !$tagId )
 			$this->restart( NULL, TRUE );

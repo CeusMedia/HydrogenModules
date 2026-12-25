@@ -417,7 +417,7 @@ class Logic_Mail extends Logic
 	 *	@throws		RuntimeException				if connection to SMTP server failed
 	 *	@throws		RuntimeException				if sending mail failed
 	 */
-	public function handleMail( Mail_Abstract $mail, object $receiver, string $language, bool $forceSendNow = NULL ): bool
+	public function handleMail( Mail_Abstract $mail, object $receiver, string $language, ?bool $forceSendNow = NULL ): bool
 	{
 		if( $this->options->get( 'queue.enabled' ) && !$forceSendNow )
 			return (bool) $this->queue->enqueueMail( $mail, $language, $receiver );
@@ -442,7 +442,7 @@ class Logic_Mail extends Logic
 	 *	@throws		RuntimeException				if connection to SMTP server failed
 	 *	@throws		RuntimeException				if sending mail failed
 	 */
-	public function handleMailToUser( Mail_Abstract $mail, Entity_User $receiver, bool $forceSendNow = NULL ): bool
+	public function handleMailToUser( Mail_Abstract $mail, Entity_User $receiver, ?bool $forceSendNow = NULL ): bool
 	{
 		return $this->handleMail( $mail, $receiver, $receiver->language, $forceSendNow );
 	}

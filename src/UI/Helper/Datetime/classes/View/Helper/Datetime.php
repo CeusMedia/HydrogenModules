@@ -45,7 +45,7 @@ class View_Helper_Datetime extends Abstraction
 		return date( $format, (float)$timestamp );
 	}
 
-	public function getDateFromTimestamp( $timestamp, string $format = NULL ): string
+	public function getDateFromTimestamp( $timestamp, ?string $format = NULL ): string
 	{
 		if( (int)$timestamp < 1 )
 			return $this->stringEmpty;
@@ -55,7 +55,7 @@ class View_Helper_Datetime extends Abstraction
 		return HtmlTag::create( 'span', $date, $attr );
 	}
 
-	public function getDatetimeFromTimestamp( $timestamp, string $format = NULL ): string
+	public function getDatetimeFromTimestamp( $timestamp, ?string $format = NULL ): string
 	{
 		if( (int)$timestamp < 1 )
 			return $this->stringEmpty;

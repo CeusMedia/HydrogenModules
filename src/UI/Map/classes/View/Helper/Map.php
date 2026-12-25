@@ -12,7 +12,7 @@ class View_Helper_Map
 		$this->env	= $env;
 	}
 
-	public function build( $latitude, $longitude, string $title = NULL, string $class = NULL, $zoom = NULL ): string
+	public function build( $latitude, $longitude, ?string $title = NULL, ?string $class = NULL, $zoom = NULL ): string
 	{
 		return $this->render( $latitude, $longitude, $title, $class, $zoom );
 	}

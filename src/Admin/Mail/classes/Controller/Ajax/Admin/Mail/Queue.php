@@ -43,7 +43,7 @@ class Controller_Ajax_Admin_Mail_Queue extends AjaxController
 	 *	@throws		JsonException
 	 *	@throws		ReflectionException
 	 */
-	public function renderDashboardPanel( string $panelId = NULL ): int
+	public function renderDashboardPanel( ?string $panelId = NULL ): int
 	{
 		$model	= new Model_Mail( $this->env );
 		$w		= (object) $this->env->getLanguage()->getSection( 'admin/mail/queue', 'dashboard' );

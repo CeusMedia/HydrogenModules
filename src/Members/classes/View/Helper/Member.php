@@ -111,7 +111,7 @@ class View_Helper_Member
 		return $image;
 	}
 
-	public static function renderImageStatic( Environment $env, $userObjectOrId, string $url = NULL, string $mode = NULL ): string
+	public static function renderImageStatic( Environment $env, $userObjectOrId, ?string $url = NULL, ?string $mode = NULL ): string
 	{
 		$helper	= new self( $env );
 		$helper->setUser( $userObjectOrId );
@@ -122,7 +122,7 @@ class View_Helper_Member
 		return $helper->renderImage();
 	}
 
-	public static function renderStatic( Environment $env, $userObjectOrId, string $url = NULL, string $mode = NULL ): string
+	public static function renderStatic( Environment $env, $userObjectOrId, ?string $url = NULL, ?string $mode = NULL ): string
 	{
 		$helper	= new self( $env );
 		$helper->setUser( $userObjectOrId );
