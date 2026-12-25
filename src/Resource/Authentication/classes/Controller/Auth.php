@@ -97,7 +97,7 @@ class Controller_Auth extends Controller
 	{
 		$backend	= $this->getBackend();
 		$path		= 'auth/'.strtolower( $backend->path ).'/'.$action;
-		$from		= trim( $this->request->get( 'from' ) );
+		$from		= trim( $this->request->get( 'from' ) ?? '' );
 		$from		= strlen( $from ) ? preg_replace( '|^index/?(index)?$|', '', $from ) : '';
 		$path		= strlen( $from ) ? $path.'?from='.$from : $path;
 		$this->restart( $path );
@@ -118,7 +118,7 @@ class Controller_Auth extends Controller
 	protected function redirectAfterLogin(): void
 	{
 		$moduleConfig	= $this->config->getAll( 'module.resource_authentication.', TRUE );
-		$from			= str_replace( "index/index", "", $this->request->get( 'from' ) );
+		$from			= str_replace( "index/index", "", $this->request->get( 'from' ) ?? '' );
 		$forwardPath	= $moduleConfig->get( 'login.forward.path' );
 		$forwardForce	= $moduleConfig->get( 'login.forward.force' );
 
