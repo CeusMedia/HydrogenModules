@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file.
 
 ---
 
+## [1.2.0] — Unreleased
+
+### PHP 8.5
+
+- Requires PHP 8.5, Hydrogen Framework 1.2 and CeusMedia:Common 1.2
+- Use branches for PHP 8.5 of all other CeusMedia packages
+
+---
+
 ## [1.1.2] — Unreleased
 
 ### PHP 8.5
