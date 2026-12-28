@@ -26,6 +26,10 @@ All notable changes to this project are documented in this file.
 
 - Fixed: saving pages to file removed the property `template` from page entities having the default template
 
+### Resource:Shares (0.2.7 → 0.2.8)
+
+- Fixed: UUID and creation time of stored shares have been replaced by new ones on reading. Since version 0.2.5, addresses and QR codes of new shares have been invalid. QR codes stored since then need to be created again
+
 ### Resource:Upload (0.3.7 → 0.3.8)
 
 - Security: `Logic_Upload::setUpload` accepts files uploaded by the current request, only. Faked upload data could be used to read and remove any file accessible by the web server

@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 
-use CeusMedia\Common\ADT\Collection\Dictionary;
 use CeusMedia\Common\Alg\ID;
 use CeusMedia\HydrogenFramework\Entity;
 
@@ -20,10 +19,16 @@ class Entity_Share extends Entity
 
 	public ?Entity_File $qr			= NULL;
 
-	public function __construct( Dictionary|array $data = [] )
+	/**
+	 *	Sets UUID and creation time of new shares, if not given.
+	 *	Must not be done by constructor, since PDO calls it after having set the values of a stored share.
+	 *	@param		array		$array
+	 *	@return		array
+	 */
+	protected static function presetDynamicValues( array $array ): array
 	{
-		$this->uuid			= ID::uuid();
-		$this->createdAt	= time();
-		parent::__construct( $data );
+		$array['uuid']		= $array['uuid'] ?? ID::uuid();
+		$array['createdAt']	= $array['createdAt'] ?? time();
+		return $array;
 	}
 }
