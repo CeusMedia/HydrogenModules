@@ -349,6 +349,7 @@ class Logic_Upload extends CapsuledLogic
 	 *	@return		void
 	 *	@throws		InvalidArgumentException			if given upload data is neither array nor object
 	 *	@throws		InvalidArgumentException			if given upload data is missing error property
+	 *	@throws		InvalidArgumentException			if given file has not been uploaded by current request
 	 */
 	public function setUpload( array|object $uploadData, int|string $maxSize = 0, array $allowedExtensions = [] ): void
 	{
@@ -358,6 +359,15 @@ class Logic_Upload extends CapsuledLogic
 			throw new InvalidArgumentException( 'No valid upload data given' );
 		if( !isset( $uploadData->error ) )
 			throw new InvalidArgumentException( 'No valid upload data given' );
+
+		//  Upload data can be faked by form fields. Since given file will be read and removed, it must be an uploaded one.
+		$tempFile	= is_string( $uploadData->tmp_name ?? '' ) ? ( $uploadData->tmp_name ?? '' ) : NULL;
+		$isExpected	= '' !== $tempFile || UPLOAD_ERR_OK === (int) $uploadData->error;
+		if( $isExpected && ( NULL === $tempFile || !$this->isUploadedFile( $tempFile ) ) ){
+			$this->upload	= (object) ['name' => '', 'type' => '', 'size' => 0, 'tmp_name' => '', 'error' => UPLOAD_ERR_PARTIAL];
+			throw new InvalidArgumentException( 'Given file has not been uploaded' );
+		}
+
 		$this->upload	= $uploadData;
 		$this->upload->allowedMimeTypes		= [];
 		$this->upload->allowedExtensions	= $allowedExtensions;
@@ -367,5 +377,18 @@ class Logic_Upload extends CapsuledLogic
 			$this->checkSize( $maxSize, TRUE );
 		$allowedExtensions ? $this->checkExtension( $allowedExtensions, TRUE ) : NULL;
 		$this->sanitizeFileName();
+	}
+
+	//  --  PROTECTED  --  //
+
+	/**
+	 *	Indicates whether file has been uploaded by current request.
+	 *	@access		protected
+	 *	@param		string		$filePath
+	 *	@return		bool
+	 */
+	protected function isUploadedFile( string $filePath ): bool
+	{
+		return is_uploaded_file( $filePath );
 	}
 }
