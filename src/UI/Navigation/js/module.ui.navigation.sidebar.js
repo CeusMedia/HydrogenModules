@@ -231,18 +231,35 @@ ModuleUiNavigation.SidebarTables = {
 		var module = this;
 		if(!window.matchMedia)
 			return;
-		module.wrapWideTables();
+		module.update();
 		var timeout = null;
 		jQuery(window).on('resize orientationchange', function(){
 			window.clearTimeout(timeout);
-			timeout = window.setTimeout(function(){module.wrapWideTables();}, 200);
+			timeout = window.setTimeout(function(){module.update();}, 200);
+		});
+	},
+
+	update: function(){
+		if(window.matchMedia(this.media).matches)
+			this.wrapWideTables();
+		else
+			this.unwrapTables();
+	},
+
+	/**
+	 *	Restores tables after the window has been enlarged or the device has been rotated.
+	 */
+	unwrapTables: function(){
+		jQuery('.' + this.classScroll + ' > table').each(function(){
+			var table = jQuery(this);
+			if(table.data('nav-sidebar-min-width') !== undefined)
+				this.style.minWidth = table.data('nav-sidebar-min-width');
+			table.removeData('nav-sidebar-min-width').unwrap();
 		});
 	},
 
 	wrapWideTables: function(){
 		var module = this;
-		if(!window.matchMedia(module.media).matches)
-			return;
 		jQuery(module.selector).each(function(){
 			var table = jQuery(this);
 			if(table.parents('table').length || table.parent().hasClass(module.classScroll))
@@ -273,7 +290,9 @@ ModuleUiNavigation.SidebarTables = {
 			else
 				columnsFree++;
 		});
-		if(columnsFree)
-			table.css('min-width', (widthFixed + columnsFree * module.widthFreeColumn) + 'px');
+		if(!columnsFree)
+			return;
+		table.data('nav-sidebar-min-width', table.get(0).style.minWidth);						//  to be restored on unwrapping
+		table.css('min-width', (widthFixed + columnsFree * module.widthFreeColumn) + 'px');
 	}
 };

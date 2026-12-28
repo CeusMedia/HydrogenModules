@@ -12,6 +12,7 @@ class View_Helper_Input_File
 	protected $multiple			= FALSE;
 	protected $folder			= FALSE;
 	protected $required			= FALSE;
+	protected array $accept		= [];
 
 	public function __construct( Environment $env )
 	{
@@ -32,6 +33,7 @@ class View_Helper_Input_File
 			'class'				=> 'bs-input-file',
 			'id'				=> 'input_'.$this->name,
 			'multiple'			=> $this->multiple ? 'multiple' : NULL,
+			'accept'			=> [] !== $this->accept ? htmlentities( join( ',', $this->accept ), ENT_QUOTES, 'UTF-8' ) : NULL,
 			'webkitdirectory'	=> $this->folder ? '' : NULL,
 		] );
 		$toggle		= HtmlTag::create( 'a', $this->label, [
@@ -63,6 +65,17 @@ class View_Helper_Input_File
 		$instance->setRequired( $required );
 		$instance->setButtonClass( $buttonClass );
 		return $instance->render();
+	}
+
+	/**
+	 *	Restricts files shown for selection. This is a help for users only, uploads need to be checked anyway.
+	 *	@param		string[]	$accept		List of file extensions with leading dot or MIME types, e.g. ['.pdf', 'image/*']
+	 *	@return		self
+	 */
+	public function setAccept( array $accept ): self
+	{
+		$this->accept	= $accept;
+		return $this;
 	}
 
 	public function setButtonClass( string $class ): self
