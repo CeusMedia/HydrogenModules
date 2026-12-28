@@ -78,6 +78,49 @@ class LogicTest extends TestCase
 		self::assertSame( 'secret', $logic->getContent() );
 	}
 
+	/**
+	 *	@return		array<string,array{string,float|NULL}>
+	 */
+	public static function providePhpLimits(): array
+	{
+		return [
+			'unlimited memory'	=> ['-1', NULL],
+			'disabled'			=> ['0', NULL],
+			'empty'				=> ['', NULL],
+			'bytes'				=> ['2097152', 2097152.],
+			'megabytes'			=> ['8M', 8e6],
+			'lowercase'			=> ['8m', 8e6],
+			'gigabytes'			=> [' 1g ', 1e9],
+			'kilobytes'			=> ['512k', 524288.],
+		];
+	}
+
+	#[DataProvider( 'providePhpLimits' )]
+	public function testParsePhpLimit( string $value, ?float $expected ): void
+	{
+		$logic	= new class( $this->createStub( Environment::class ) ) extends Logic_Upload{
+			public static function parse( string $value ): ?float
+			{
+				return static::parsePhpLimit( $value );
+			}
+		};
+		self::assertSame( $expected, $logic::parse( $value ) );
+	}
+
+	public function testGetMaxUploadSize_unlimitedMemory_usesOtherLimits(): void
+	{
+		$memoryLimit	= (string) ini_get( 'memory_limit' );
+		ini_set( 'memory_limit', '-1' );
+		try{
+			self::assertSame( 1000, Logic_Upload::getMaxUploadSize( ['own' => 1000] ) );
+			self::assertSame( 2000, Logic_Upload::getMaxUploadSize( ['own' => '2kB', 'large' => PHP_INT_MAX] ) );
+			self::assertGreaterThan( 0, Logic_Upload::getMaxUploadSize() );
+		}
+		finally{
+			ini_set( 'memory_limit', $memoryLimit );
+		}
+	}
+
 	protected function setUp(): void
 	{
 		$this->file	= (string) tempnam( sys_get_temp_dir(), 'upload' );

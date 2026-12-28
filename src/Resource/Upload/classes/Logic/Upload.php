@@ -217,6 +217,7 @@ class Logic_Upload extends CapsuledLogic
 	 *	Returns maximum supported file size of uploads in bytes.
 	 *	Gets the minimum of PHP limits 'upload_max_filesize', 'post_max_size' and 'memory_limit'.
 	 *	Take other given limits into judgement, e.g. ['myLimit' => '4MB'].
+	 *	PHP limits being disabled (0 or -1) are ignored. Returns PHP_INT_MAX if there is no limit at all.
 	 *	Uses CeusMedia\Common\Alg\UnitParser to convert limit strings like "4M" to integer.
 	 *	Uses CeusMedia\Common\Alg\UnitParser to convert own given limits with units to integer.
 	 *
@@ -228,12 +229,15 @@ class Logic_Upload extends CapsuledLogic
 	static function getMaxUploadSize( array $otherLimits = [] ): int
 	{
 		foreach( $otherLimits as $key => $value )
-			if( preg_match( "/[a-z]$/i", trim( $value ) ) )
-				$otherLimits[$key]	= UnitParser::parse( trim( $value ) );
-		$otherLimits['upload']	= UnitParser::parse( ini_get( 'upload_max_filesize' ), "M" );
-		$otherLimits['post']	= UnitParser::parse( ini_get( 'post_max_size' ), "M" );
-		$otherLimits['memory']	= UnitParser::parse( ini_get( 'memory_limit' ), "M" );
-		return min( $otherLimits );
+			if( preg_match( "/[a-z]$/i", trim( (string) $value ) ) )
+				$otherLimits[$key]	= UnitParser::parse( trim( (string) $value ) );
+		foreach( ['upload_max_filesize', 'post_max_size', 'memory_limit'] as $key ){
+			$limit	= static::parsePhpLimit( (string) ini_get( $key ) );
+			if( NULL !== $limit )
+				$otherLimits[$key]	= $limit;
+		}
+		$limit	= [] !== $otherLimits ? min( $otherLimits ) : PHP_INT_MAX;
+		return $limit >= PHP_INT_MAX ? PHP_INT_MAX : (int) $limit;
 	}
 
 	/**
@@ -380,6 +384,20 @@ class Logic_Upload extends CapsuledLogic
 	}
 
 	//  --  PROTECTED  --  //
+
+	/**
+	 *	Converts value of PHP limit to bytes. Units are case-insensitive, values without unit are bytes.
+	 *	@access		protected
+	 *	@static
+	 *	@param		string		$value			Value of PHP configuration, like 128M, 1g, 1048576, 0 or -1
+	 *	@return		float|NULL					Limit in bytes or NULL if not limited
+	 */
+	protected static function parsePhpLimit( string $value ): ?float
+	{
+		if( (float) $value <= 0 )
+			return NULL;
+		return UnitParser::parse( strtoupper( trim( $value ) ), 'B' );
+	}
 
 	/**
 	 *	Indicates whether file has been uploaded by current request.

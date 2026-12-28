@@ -30,9 +30,10 @@ All notable changes to this project are documented in this file.
 
 - Fixed: UUID and creation time of stored shares have been replaced by new ones on reading. Since version 0.2.5, addresses and QR codes of new shares have been invalid. QR codes stored since then need to be created again
 
-### Resource:Upload (0.3.7 → 0.3.8)
+### Resource:Upload (0.3.7 → 0.3.9)
 
 - Security: `Logic_Upload::setUpload` accepts files uploaded by the current request, only. Faked upload data could be used to read and remove any file accessible by the web server
+- Fixed: `Logic_Upload::getMaxUploadSize` failed on unlimited memory (`memory_limit = -1`), returned 0 on disabled limits and misread limits given in bytes or having lowercase units
 
 ### UI:Helper:Input:File (0.3.6 → 0.3.7)
 
