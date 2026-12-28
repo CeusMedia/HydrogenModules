@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 
-use CeusMedia\Common\ADT\Collection\Dictionary;
 use CeusMedia\HydrogenFramework\Entity;
 
 class Entity_Image_Slider extends Entity
@@ -28,9 +27,15 @@ class Entity_Image_Slider extends Entity
 
 	public array $slides				= [];
 
-	public function __construct( Dictionary|array $data = [] )
+	/**
+	 *	Sets creation time of new sliders, if not given.
+	 *	Must not be done by constructor, since PDO calls it after having set the values of a stored slider.
+	 *	@param		array		$array
+	 *	@return		array
+	 */
+	protected static function presetDynamicValues( array $array ): array
 	{
-		$this->createdAt	= time();
-		parent::__construct( $data );
+		$array['createdAt']	= $array['createdAt'] ?? time();
+		return $array;
 	}
 }
