@@ -22,6 +22,10 @@ All notable changes to this project are documented in this file.
 
 - Fixed: connecting failed on PHP 8.5, since constants like `PDO::MYSQL_ATTR_INIT_COMMAND` are deprecated, now `Pdo\Mysql::ATTR_INIT_COMMAND` is used if available
 
+### Resource:FileBucket (0.2.9 → 0.2.10)
+
+- Fixed: creation time of stored files has been replaced by current time on reading
+
 ### Resource:Pages (0.9.6 → 0.9.7)
 
 - Fixed: saving pages to file removed the property `template` from page entities having the default template
