@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Resource:FileBucket (0.2.9 → 0.2.10)
+
+- Fixed: creation time of stored files has been replaced by current time on reading
+
 ### Resource:Shares (0.2.7 → 0.2.8)
 
 - Fixed: UUID and creation time of stored shares have been replaced by new ones on reading. Since version 0.2.5, addresses and QR codes of new shares have been invalid. QR codes stored since then need to be created again
