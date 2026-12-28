@@ -11,6 +11,18 @@ All notable changes to this project are documented in this file.
 - Requires PHP 8.5, Hydrogen Framework 1.2 and CeusMedia:Common 1.2
 - Use branches for PHP 8.5 of all other CeusMedia packages
 
+### Resource:Upload (0.3.7 → 0.3.8)
+
+- Security: `Logic_Upload::setUpload` accepts files uploaded by the current request, only. Faked upload data could be used to read and remove any file accessible by the web server
+
+### UI:Helper:Input:File (0.3.6 → 0.3.7)
+
+- Added: method `setAccept` to restrict the file selection to file extensions or MIME types
+
+### UI:Navigation (0.6.2 → 0.6.3)
+
+- Fixed: tables kept their scroll bar after enlarging the window, if the page has been loaded on narrow width
+
 ---
 
 ## [1.1.2] — Unreleased
