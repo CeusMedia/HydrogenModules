@@ -25,10 +25,10 @@ As file extension, .html is appended automatically.
 So the example path will resolve to file locales/[xy]/my/example/contexthelp.html.
 
 <b>Attention:</b> This module needs PHPHtmlParser to be installed.
-Please use composer to require <code>"paquettg/php-html-parser": "^1.7"</code>!
+Please use composer to require <code>"paquettg/php-html-parser": "^2.2"</code>!
 ]]></description>
 	<category>User Interface</category>
-	<version>0.3.4</version>
+	<version>0.3.5</version>
 	<log version="0.1">Initial prototype.</log>
 	<log version="0.2">Separation to Hydrogen module.</log>
 	<log version="0.2.1">Extend show and hide by toggle.</log>
@@ -44,6 +44,7 @@ Please use composer to require <code>"paquettg/php-html-parser": "^1.7"</code>!
 	<log version="0.3.2">Adjust to changes in Hydrogen Framework version 0.8.7.3.</log>
 	<log version="0.3.3">Extract hooks to own class.</log>
 	<log version="0.3.4">Complete German and English locales.</log>
+	<log version="0.3.5">Require version 2.2 of PHP HTML parser, since version 1.7 does not work on PHP 8.</log>
 	<company site="https://ceusmedia.de/">Ceus Media</company>
 	<author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
 	<files>
