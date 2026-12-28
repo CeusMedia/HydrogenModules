@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 
-use CeusMedia\Common\ADT\Collection\Dictionary;
 use CeusMedia\HydrogenFramework\Entity;
 
 class Entity_Image_Slide extends Entity
@@ -16,9 +15,15 @@ class Entity_Image_Slide extends Entity
 	public int $rank					= 0;
 	public int $timestamp;
 
-	public function __construct( Dictionary|array $data = [] )
+	/**
+	 *	Sets timestamp of new slides, if not given.
+	 *	Must not be done by constructor, since PDO calls it after having set the values of a stored slide.
+	 *	@param		array		$array
+	 *	@return		array
+	 */
+	protected static function presetDynamicValues( array $array ): array
 	{
-		$this->timestamp	= time();
-		parent::__construct( $data );
+		$array['timestamp']	= $array['timestamp'] ?? time();
+		return $array;
 	}
 }
