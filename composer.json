@@ -55,7 +55,7 @@
         "icewind/smb": "3.*",
         "sentry/sentry": "*",
         "monolog/monolog": "3.x-dev",
-Bitte         "paquettg/php-html-parser": "^2.2",
+        "paquettg/php-html-parser": "^2.2",
         "twig/twig": "3.x-dev",
         "bacon/bacon-qr-code": "^3.0",
         "php-imap/php-imap": "^4.0",

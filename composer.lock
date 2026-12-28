@@ -5860,12 +5860,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/getsentry/sentry-php.git",
-                "reference": "1f0fb7bb35d87045513e1659bf69f75728d81f71"
+                "reference": "eaabf6bdd2536982f5b2b3386cea9aa3f17572b7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/getsentry/sentry-php/zipball/1f0fb7bb35d87045513e1659bf69f75728d81f71",
-                "reference": "1f0fb7bb35d87045513e1659bf69f75728d81f71",
+                "url": "https://api.github.com/repos/getsentry/sentry-php/zipball/eaabf6bdd2536982f5b2b3386cea9aa3f17572b7",
+                "reference": "eaabf6bdd2536982f5b2b3386cea9aa3f17572b7",
                 "shasum": ""
             },
             "require": {
@@ -5921,8 +5921,8 @@
                     "email": "accounts@sentry.io"
                 }
             ],
-            "description": "PHP SDK for Sentry (http://sentry.io)",
-            "homepage": "http://sentry.io",
+            "description": "PHP SDK for Sentry (https://sentry.io)",
+            "homepage": "https://sentry.io",
             "keywords": [
                 "crash-reporting",
                 "crash-reports",
@@ -5948,7 +5948,7 @@
                     "type": "custom"
                 }
             ],
-            "time": "2026-12-14T10:14:43+00:00"
+            "time": "2026-12-28T17:09:14+00:00"
         },
         {
             "name": "squizlabs/php_codesniffer",
