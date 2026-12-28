@@ -38,6 +38,10 @@ All notable changes to this project are documented in this file.
 
 - Fixed: tables kept their scroll bar after enlarging the window, if the page has been loaded on narrow width
 
+### UI:ContextHelp (0.3.4 → 0.3.5), Work:Bookmarks (0.2.3 → 0.2.4)
+
+- Fixed: modules referred to version 1.7 of `paquettg/php-html-parser`, which does not work on PHP 8, now version 2.2 is required
+
 ### UI:TEA (0.3 → 0.3.1)
 
 - Fixed: filters and plugins of Simple Template Engine, enabled in module configuration, have never been registered and led to warnings on PHP 8
