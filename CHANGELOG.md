@@ -23,6 +23,10 @@ All notable changes to this project are documented in this file.
 
 - Added: method `setAccept` to restrict the file selection to file extensions or MIME types
 
+### UI:Image:Slider (0.4.5 → 0.4.6)
+
+- Fixed: creation time of stored sliders and timestamp of stored slides have been replaced by current time on reading
+
 ### UI:Navigation (0.6.2 → 0.6.3)
 
 - Fixed: tables kept their scroll bar after enlarging the window, if the page has been loaded on narrow width
