@@ -18,6 +18,10 @@ All notable changes to this project are documented in this file.
 
 - Fixed: tables kept their scroll bar after enlarging the window, if the page has been loaded on narrow width
 
+### UI:ContextHelp (0.3.4 → 0.3.5), Work:Bookmarks (0.2.3 → 0.2.4)
+
+- Fixed: modules referred to version 1.7 of `paquettg/php-html-parser`, which does not work on PHP 8, now version 2.2 is required
+
 ### Resource:Mail (1.2.0 → 1.2.1)
 
 - New logic class `Logic_Mail_Sender`: resolves receiver, holds the configured transport and sends mails
