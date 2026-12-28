@@ -872,17 +872,17 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/CeusMedia/Markdown.git",
-                "reference": "c2cb9fb1c35a22359e26f307c210684b5f3b4e1b"
+                "reference": "d66c6bad7bf9d75718161c13312fcc2b3279077c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/CeusMedia/Markdown/zipball/c2cb9fb1c35a22359e26f307c210684b5f3b4e1b",
-                "reference": "c2cb9fb1c35a22359e26f307c210684b5f3b4e1b",
+                "url": "https://api.github.com/repos/CeusMedia/Markdown/zipball/d66c6bad7bf9d75718161c13312fcc2b3279077c",
+                "reference": "d66c6bad7bf9d75718161c13312fcc2b3279077c",
                 "shasum": ""
             },
             "require": {
-                "league/commonmark": "^2.10.11",
-                "league/html-to-markdown": "^5.2.3",
+                "league/commonmark": "^2.12",
+                "league/html-to-markdown": "^5.2.7",
                 "michelf/php-markdown": "^2.0",
                 "php": "^8.5"
             },
@@ -925,9 +925,9 @@
                 "email": "office@ceusmedia.de",
                 "issues": "https://github.com/CeusMedia/Markdown/issues",
                 "jabber": "ceus-media@jabber.org",
-                "source": "https://github.com/CeusMedia/Markdown/tree/0.3.0"
+                "source": "https://github.com/CeusMedia/Markdown/tree/0.3.x"
             },
-            "time": "2026-12-09T09:15:17+00:00"
+            "time": "2026-12-28T17:32:44+00:00"
         },
         {
             "name": "ceus-media/open-graph",
@@ -2095,16 +2095,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "dev-main",
+            "version": "2.12.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "40183ae4b7f5c89f504adce530d2f3925faff961"
+                "reference": "10aa7e58cf977bd51c3207d9b2535681b1d3d0c6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/40183ae4b7f5c89f504adce530d2f3925faff961",
-                "reference": "40183ae4b7f5c89f504adce530d2f3925faff961",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/10aa7e58cf977bd51c3207d9b2535681b1d3d0c6",
+                "reference": "10aa7e58cf977bd51c3207d9b2535681b1d3d0c6",
                 "shasum": ""
             },
             "require": {
@@ -2141,7 +2141,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "2.12-dev"
+                    "dev-main": "2.13-dev"
                 }
             },
             "autoload": {
@@ -2194,7 +2194,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-24T17:52:04+00:00"
+            "time": "2026-12-28T10:47:56+00:00"
         },
         {
             "name": "league/config",
@@ -2281,16 +2281,16 @@
         },
         {
             "name": "league/html-to-markdown",
-            "version": "dev-master",
+            "version": "5.2.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/html-to-markdown.git",
-                "reference": "9f7dd0e8d7bbc663d1cc19a6610ff7d60d3e6381"
+                "reference": "41e24cb40841a5c432b78537120e83be6952b366"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/html-to-markdown/zipball/9f7dd0e8d7bbc663d1cc19a6610ff7d60d3e6381",
-                "reference": "9f7dd0e8d7bbc663d1cc19a6610ff7d60d3e6381",
+                "url": "https://api.github.com/repos/thephpleague/html-to-markdown/zipball/41e24cb40841a5c432b78537120e83be6952b366",
+                "reference": "41e24cb40841a5c432b78537120e83be6952b366",
                 "shasum": ""
             },
             "require": {
@@ -2307,7 +2307,6 @@
                 "unleashedtech/php-coding-standard": "^2.7 || ^3.0",
                 "vimeo/psalm": "^4.22 || ^5.0 || ^6.0"
             },
-            "default-branch": true,
             "bin": [
                 "bin/html-to-markdown"
             ],
@@ -2348,7 +2347,7 @@
             ],
             "support": {
                 "issues": "https://github.com/thephpleague/html-to-markdown/issues",
-                "source": "https://github.com/thephpleague/html-to-markdown/tree/master"
+                "source": "https://github.com/thephpleague/html-to-markdown/tree/5.2.8"
             },
             "funding": [
                 {
@@ -2364,7 +2363,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-23T13:52:22+00:00"
+            "time": "2026-12-28T03:32:28+00:00"
         },
         {
             "name": "maennchen/zipstream-php",
