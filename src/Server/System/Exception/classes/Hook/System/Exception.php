@@ -39,15 +39,24 @@ class Hook_System_Exception extends Hook
 	}
 
 	/**
-	 * @return		string
-	 * @throws		NotSupportedException		if set environment is neither a web not a console environment
+	 *	Returns requested URL or command line.
+	 *	The URL is absolute or, if web server does not provide scheme or host, starting with path.
+	 *	@return		string
+	 *	@throws		NotSupportedException		if set environment is neither a web not a console environment
 	 */
 	protected function getExceptionUrlFromRequest(): string
 	{
 		$env		= $this->env;
 		$request	= $env->getRequest();
-		if( $env instanceof WebEnvironment )
-			return $request->getUrl();
+		if( $env instanceof WebEnvironment ){
+			$url	= $request->getUrl();
+			try{
+				return $url->get();
+			}
+			catch( RuntimeException ){																//  scheme or host is missing
+				return '/'.$url->getRelative();
+			}
+		}
 		if( $env instanceof ConsoleEnvironment ){
 			global $argv;
 			return join( ' ', $argv );

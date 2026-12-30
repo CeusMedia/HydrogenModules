@@ -31,6 +31,10 @@ All notable changes to this project are documented in this file.
 - Security: `Logic_Upload::setUpload` accepts files uploaded by the current request, only. Faked upload data could be used to read and remove any file accessible by the web server
 - Fixed: `Logic_Upload::getMaxUploadSize` failed on unlimited memory (`memory_limit = -1`), returned 0 on disabled limits and misread limits given in bytes or having lowercase units
 
+### Server:System:Exception (0.3.9 → 0.3.10)
+
+- Fixed: the original exception has been hidden by a `TypeError` if the web server does not provide `REQUEST_SCHEME` or `HTTP_HOST`
+
 ### UI:Helper:Input:File (0.3.6 → 0.3.7)
 
 - Added: method `setAccept` to restrict the file selection to file extensions or MIME types
