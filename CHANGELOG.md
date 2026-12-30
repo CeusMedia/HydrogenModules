@@ -13,6 +13,11 @@ All notable changes to this project are documented in this file.
 - Changed: open pages go to login after session has expired and return to the same path after login, even if done in another tab. Also checked on returning to a tab and after sleep mode of computer
 - Added: `ajax/auth/isAuthenticated` returns ID of current user
 
+### Resource:Authentication:Backend:Local (0.6.6 → 0.6.7)
+
+- Fixed: query parameters of requested page have been lost or mixed up on redirects during login
+- Security: escape requested page in link to registration on login page
+
 ### Resource:FileBucket (0.2.9 → 0.2.10)
 
 - Fixed: creation time of stored files has been replaced by current time on reading

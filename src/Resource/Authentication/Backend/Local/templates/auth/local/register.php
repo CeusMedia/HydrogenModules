@@ -290,7 +290,7 @@ $buttonSave	= HtmlTag::create( 'button', $iconSend.'&nbsp'.$w->buttonSave, [
 
 $formExtensions	= $view->renderRegisterFormExtensions();
 
-$formUrl	= "./auth/local/register".( $from ? '?from='.$from : '' );
+$formUrl	= "./auth/local/register".( $from ? '?from='.rawurlencode( $from ) : '' );
 $panelUser	= HTML::DivClass( 'content-panel', [
 	HTML::H3( $w->heading ),
 	HTML::DivClass( 'content-panel-inner', [

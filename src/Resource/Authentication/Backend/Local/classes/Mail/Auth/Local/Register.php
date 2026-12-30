@@ -20,7 +20,7 @@ class Mail_Auth_Local_Register extends Mail_Abstract
 
 		$data['appTitle']	= $wordsMain['main']['title'];
 		$data['appBaseUrl']	= $this->env->url;
-		$data['from']		= $data['from'] ? '?from='.$data['from'] : '';
+		$data['from']		= $data['from'] ? '?from='.rawurlencode( $data['from'] ) : '';
 		$data['config']		= $this->env->getConfig()->getAll();
 		$plain	= $this->loadContentFile( 'mail/auth/local/register.txt', $data ) ?? '';
 		$this->setText( $plain );
