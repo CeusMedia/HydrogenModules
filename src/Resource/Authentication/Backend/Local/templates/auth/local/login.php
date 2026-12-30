@@ -11,7 +11,7 @@ use CeusMedia\HydrogenFramework\View;
 
 $panelLogin	= $view->loadTemplateFile( 'auth/local/login.form.php' );
 
-extract( $view->populateTexts( ['top', 'info', 'bottom'], 'html/auth/local/login/', ['from' => $from] ) );
+extract( $view->populateTexts( ['top', 'info', 'bottom'], 'html/auth/local/login/', ['from' => rawurlencode( $from ?? '' )] ) );
 
 $tabs	= View_Auth::renderTabs( $env, 'auth/local/login' );
 

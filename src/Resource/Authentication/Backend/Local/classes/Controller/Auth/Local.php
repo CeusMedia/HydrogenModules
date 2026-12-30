@@ -63,7 +63,7 @@ class Controller_Auth_Local extends Controller
 						if( $from )
 							$this->restart( $from );
 					}
-					$this->restart( './auth/local/login?login_username='.$user->username.( $from ? '&from='.$from : '' ) );
+					$this->restart( './auth/local/login?login_username='.$user->username.( $from ? '&from='.rawurlencode( $from ) : '' ) );
 				}
 			}
 			$this->messenger->noteError( $words->msgInvalidCode );
@@ -82,11 +82,11 @@ class Controller_Auth_Local extends Controller
 		$forwardForce	= $this->moduleConfig->get( 'login.forward.force' );
 
 		if( $forwardPath && $forwardForce )
-			$this->restart( $forwardPath.( $from ? '?from='.$from : '' ) );
+			$this->restart( $forwardPath.( $from ? '?from='.rawurlencode( $from ) : '' ) );
 		if( $from )
 			$this->restart( $from );
 		if( $forwardPath )
-			$this->restart( $forwardPath.( $from ? '?from='.$from : '' ) );
+			$this->restart( $forwardPath.( $from ? '?from='.rawurlencode( $from ) : '' ) );
 		$this->restart();
 	}
 
@@ -557,9 +557,9 @@ class Controller_Auth_Local extends Controller
 		$forwardPath	= $this->moduleConfig->get( 'login.forward.path' );							//  get forward path for this module
 		$forwardForce	= $this->moduleConfig->get( 'login.forward.force' );						//  check if forwarding is forced
 		if( $forwardPath && $forwardForce )															//  forward path given and forced
-			$this->restart( $forwardPath.( $from ? '?from='.$from : '' ) );							//  redirect to forced forward path of this auth module
+			$this->restart( $forwardPath.( $from ? '?from='.rawurlencode( $from ) : '' ) );							//  redirect to forced forward path of this auth module
 		if( $from )																					//  redirect target is given
-			$this->restart( 'auth?from='.$from );													//  carry redirect to base auth module dispatcher
+			$this->restart( 'auth?from='.rawurlencode( $from ) );													//  carry redirect to base auth module dispatcher
 		if( $forwardPath )																			//  fallback: forward path given
 			$this->restart( $forwardPath );															//  redirect to forward path of this auth module
 		$this->restart( 'auth' );																	//  fallback: redirect to base auth module dispatcher
@@ -591,9 +591,9 @@ class Controller_Auth_Local extends Controller
 		$forwardPath	= $this->moduleConfig->get( 'logout.forward.path' );						//  get forward path for this module
 		$forwardForce	= $this->moduleConfig->get( 'logout.forward.force' );						//  check if forwarding is forced
 		if( $forwardPath && $forwardForce )															//  forward path given and forced
-			$this->restart( $forwardPath.( $from ? '?from='.$from : '' ) );							//  redirect to forced forward path of this auth module
+			$this->restart( $forwardPath.( $from ? '?from='.rawurlencode( $from ) : '' ) );							//  redirect to forced forward path of this auth module
 		if( $from )																					//  redirect target is given
-			$this->restart( 'auth?from='.$from );													//  carry redirect to base auth module dispatcher
+			$this->restart( 'auth?from='.rawurlencode( $from ) );													//  carry redirect to base auth module dispatcher
 		if( $forwardPath )																			//  fallback: forward path given
 			$this->restart( $forwardPath );															//  redirect to forward path of this auth module
 		$this->restart();																				//  fallback: go to index (empty path)
@@ -813,7 +813,7 @@ class Controller_Auth_Local extends Controller
 
 		$this->env->getDatabase()->beginTransaction();
 		$from		= $this->request->get( 'from' );
-		$forward	= './auth/local/login'.( $from ? '?from='.$from : '' );
+		$forward	= './auth/local/login'.( $from ? '?from='.rawurlencode( $from ) : '' );
 		try{
 			$userId		= $modelUser->add( $data );
 			/** @var Entity_User $user */
@@ -829,7 +829,7 @@ class Controller_Auth_Local extends Controller
 			$this->messenger->noteSuccess( $words->msgSuccess );
 			if( !$status )
 				$this->messenger->noteNotice( $words->msgNoticeConfirm );
-			$forward	= './auth/local/confirm'.( $from ? '?from='.$from : '' );
+			$forward	= './auth/local/confirm'.( $from ? '?from='.rawurlencode( $from ) : '' );
 			$this->restart( $forward );
 		}
 		catch( Exception $e ){
@@ -925,8 +925,8 @@ class Controller_Auth_Local extends Controller
 			$user	= $this->authenticateUserByCredentials( $username, $password );
 			if( NULL === $user ){
 				if( 0 !== strlen( $from ) )
-					$this->restart( $from.'?login='.$username );
-				$this->restart( 'login?username='.$username, TRUE );
+					$this->restart( $from.( str_contains( $from, '?' ) ? '&' : '?' ).'login='.rawurlencode( $username ) );
+				$this->restart( 'login?username='.rawurlencode( $username ), TRUE );
 			}
 			$modelUser	= new Model_User( $this->env );
 			$modelUser->edit( $user->userId, ['loggedAt' => time()] );

@@ -72,7 +72,7 @@ $linkPassword	= HtmlTag::create( 'a', $w->linkPassword, [
 	'tabindex'	=> -1,
 ] );
 $linkRegister	= HtmlTag::create( 'a', $w->linkRegister, [
-	'href'		=> './auth/local/register'.( $from ? '?from='.$from : '?from=auth/login' ),
+	'href'		=> './auth/local/register'.( $from ? '?from='.rawurlencode( $from ) : '?from=auth/login' ),
 	'tabindex'	=> -1,
 ] );
 $buttonLogin	= HtmlTag::create( 'button',  $iconLogin.'&nbsp;'.$w->buttonLogin, [
@@ -91,7 +91,7 @@ $buttonPasswordBlock	= HtmlTag::create( 'a', $iconPassword.'&nbsp;'.$w->buttonPa
 	'class'		=> 'btn btn-block bs3-btn-default bs4-btn-light',
 ] );
 $buttonRegisterBlock	= HtmlTag::create( 'a', $iconRegister.'&nbsp;'.$w->buttonRegister, [
-	'href'		=> './auth/local/register'.( $from ? '?from='.$from : '' ),
+	'href'		=> './auth/local/register'.( $from ? '?from='.rawurlencode( $from ) : '' ),
 	'class'		=> 'btn btn-block btn-success',
 ] );*/
 if( isset( $limiter ) && $limiter->get( 'Auth.Local.Login:resetPassword' ) === FALSE ){
