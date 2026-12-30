@@ -93,7 +93,7 @@ function renderPanel( Web $env, object $w, ?string $from ): string
 					$buttonSave,
 				] ) ),
 			], [
-				'action'	=> './auth/local/update'.( $from ? '?from='.$from : '' ),
+				'action'	=> './auth/local/update'.( $from ? '?from='.rawurlencode( $from ) : '' ),
 				'method'	=> 'post',
 			] )
 		] ),
