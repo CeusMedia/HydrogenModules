@@ -12,7 +12,11 @@ class Controller_Ajax_Auth extends AjaxController
 
 	public function isAuthenticated()
 	{
-		$this->respondData( ['result' => $this->session->has( Logic_Authentication::$sessionKeyAuthUserId )] );
+		$userId	= $this->session->get( Logic_Authentication::$sessionKeyAuthUserId );
+		$this->respondData( [
+			'result'	=> $this->session->has( Logic_Authentication::$sessionKeyAuthUserId ),
+			'userId'	=> $userId ?? 0,
+		] );
 	}
 
 	/**

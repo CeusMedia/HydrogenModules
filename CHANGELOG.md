@@ -11,6 +11,13 @@ All notable changes to this project are documented in this file.
 - Requires PHP 8.5, Hydrogen Framework 1.2 and CeusMedia:Common 1.2
 - Use branches for PHP 8.5 of all other CeusMedia packages
 
+### Resource:Authentication (1.0.6 → 1.0.7)
+
+- Fixed: denied access without login redirects to login again, instead of showing an error page. Needs hook `App:onHttpException` of Hydrogen Framework 1.2. The requested page is carried including its query parameters, on GET requests only
+- Changed: AJAX requests without login are responded with status 401 instead of 403
+- Changed: open pages go to login after session has expired and return to the same path after login, even if done in another tab. Also checked on returning to a tab and after sleep mode of computer
+- Added: `ajax/auth/isAuthenticated` returns ID of current user
+
 ### Resource:FileBucket (0.2.9 → 0.2.10)
 
 - Fixed: creation time of stored files has been replaced by current time on reading
