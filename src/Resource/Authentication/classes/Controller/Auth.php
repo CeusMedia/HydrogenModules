@@ -99,7 +99,7 @@ class Controller_Auth extends Controller
 		$path		= 'auth/'.strtolower( $backend->path ).'/'.$action;
 		$from		= trim( $this->request->get( 'from' ) );
 		$from		= strlen( $from ) ? preg_replace( '|^index/?(index)?$|', '', $from ) : '';
-		$path		= strlen( $from ) ? $path.'?from='.$from : $path;
+		$path		= strlen( $from ) ? $path.'?from='.rawurlencode( $from ) : $path;
 		$this->restart( $path );
 	}
 
@@ -123,11 +123,11 @@ class Controller_Auth extends Controller
 		$forwardForce	= $moduleConfig->get( 'login.forward.force' );
 
 		if( $forwardPath && $forwardForce )
-			$this->restart( $forwardPath.( $from ? '?from='.$from : '' ) );
+			$this->restart( $forwardPath.( $from ? '?from='.rawurlencode( $from ) : '' ) );
 		if( $from )
 			$this->restart( $from );
 		if( $forwardPath )
-			$this->restart( $forwardPath.( $from ? '?from='.$from : '' ) );
+			$this->restart( $forwardPath.( $from ? '?from='.rawurlencode( $from ) : '' ) );
 		$this->restart();
 	}
 
@@ -139,11 +139,11 @@ class Controller_Auth extends Controller
 		$forwardForce	= $moduleConfig->get( 'logout.forward.force' );
 
 		if( $forwardPath && $forwardForce )
-			$this->restart( $forwardPath.( $from ? '?from='.$from : '' ) );
+			$this->restart( $forwardPath.( $from ? '?from='.rawurlencode( $from ) : '' ) );
 		if( $from )
 			$this->restart( $from );
 		if( $forwardPath )
-			$this->restart( $forwardPath.( $from ? '?from='.$from : '' ) );
+			$this->restart( $forwardPath.( $from ? '?from='.rawurlencode( $from ) : '' ) );
 		$this->restart();
 	}
 
