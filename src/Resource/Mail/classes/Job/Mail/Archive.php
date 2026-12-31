@@ -176,7 +176,7 @@ class Job_Mail_Archive extends Job_Abstract
 	 */
 	public function regenerate(): void
 	{
-		$conditions	= ['status' > $this->statusesHandledMails];
+		$conditions	= ['status' => $this->statusesHandledMails];
 		$orders		= ['mailId' => 'ASC'];
 		$limits		= $this->getLimitsFromRequest();
 		$count		= 0;

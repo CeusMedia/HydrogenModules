@@ -48,7 +48,7 @@ class Job_Mail_Migration extends Job_Abstract
 	 */
 	public function migrate(): void
 	{
-		$conditions	= ['status' > $this->statusesHandledMails];
+		$conditions	= ['status' => $this->statusesHandledMails];
 		$orders		= ['mailId' => 'ASC'];
 		$limits		= $this->getLimitsFromRequest();
 		$count		= 0;
@@ -107,7 +107,7 @@ class Job_Mail_Migration extends Job_Abstract
 	 */
 	public function regenerate(): array
 	{
-		$conditions	= ['status' > $this->statusesHandledMails];
+		$conditions	= ['status' => $this->statusesHandledMails];
 		$orders		= ['mailId' => 'ASC'];
 		$limits		= $this->getLimitsFromRequest();
 		$parser		= new MailMessageParserV2();
