@@ -10,10 +10,7 @@ use CeusMedia\Common\UI\HTML\Tag as HtmlTag;
 
 $w	= (object) $words['article-relations'];
 
-if( !$env->getRequest()->has( 'testing123' ) )
-	return '';
-
-if( !is_array( $relatedArticles ) || !count( $relatedArticles ) )
+if( empty( $relatedArticles ) || !is_array( $relatedArticles ) )
 	return;
 
 $limit				= 20;
