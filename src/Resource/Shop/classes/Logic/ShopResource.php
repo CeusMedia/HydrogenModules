@@ -140,7 +140,7 @@ class Logic_ShopResource extends Logic
 	 *	@throws		RangeException			if no order found for given order ID
 	 *	@throws		RuntimeException		if order has no user assigned
 	 */
-	public function getOrderCustomer( object|int|string $orderObjectOrId ): Entity_User
+	public function getOrderCustomer( object|int|string $orderObjectOrId ): Entity_User|Entity_Shop_Customer
 	{
 		$order	= $orderObjectOrId;
 		if( !is_object( $order ) ){
@@ -149,9 +149,18 @@ class Logic_ShopResource extends Logic
 				throw new RangeException( 'Invalid order ID: '.$orderObjectOrId );
 		}
 
-		if( !$order->userId )
-			throw new RuntimeException( 'No user assigned to order' );
-		return $this->getAccountCustomer( $order->userId );
+		if( $order->userId )
+			return $this->getAccountCustomer( $order->userId );
+
+		//  orders of former versions have a customer instead of a user
+		/** @var ?Entity_Shop_Customer $customer */
+		$customer	= $order->customerId ? ( new Model_Shop_Customer( $this->env ) )->get( $order->customerId ) : NULL;
+		if( !$customer )
+			throw new RuntimeException( 'No user or customer assigned to order' );
+		$indices	= ['relationType' => 'customer', 'relationId' => $order->customerId];
+		$customer->addressBilling	= $this->modelAddress->getByIndices( $indices + ['type' => Model_Address::TYPE_BILLING] );
+		$customer->addressDelivery	= $this->modelAddress->getByIndices( $indices + ['type' => Model_Address::TYPE_DELIVERY] );
+		return $customer;
 	}
 
 	/**
@@ -174,8 +183,7 @@ class Logic_ShopResource extends Logic
 		/** @var ?Entity_Shop_Order_Position $position */
 		$position	= $this->modelOrderPosition->get( $positionId );
 		if( NULL !== $position && $extended ){
-			$source		= $this->bridge->getBridgeObject( (int) $position->bridgeId );				//  get bridge source of article
-			$position->article	= $source->get( $position->articleId, $position->quantity );		//  get article data
+			$position->article	= $this->getPositionArticle( $position );							//  get article data
 		}
 		return $position;
 	}
@@ -185,8 +193,7 @@ class Logic_ShopResource extends Logic
 		$positions	= $this->modelOrderPosition->getAllByIndex( 'orderId', $orderId );
 		if( $extended ){
 			foreach( $positions as $position ){
-				$source		= $this->bridge->getBridgeObject( (int) $position->bridgeId );			//  get bridge source of article
-				$position->article	= $source->get( $position->articleId, $position->quantity );	//  get article data
+				$position->article	= $this->getPositionArticle( $position );						//  get article data
 			}
 		}
 		return $positions;
@@ -481,5 +488,35 @@ class Logic_ShopResource extends Logic
 			$this->usePayment		= TRUE;
 			$this->logicPayment		= new Logic_Shop_Payment( $this->env );
 		}
+	}
+
+	/**
+	 *	Returns article of order position. Articles removed from catalog are replaced by a placeholder,
+	 *	having prices as ordered, since older orders could not be opened otherwise.
+	 */
+	protected function getPositionArticle( Entity_Shop_Order_Position $position ): object
+	{
+		$source	= $this->bridge->getBridgeObject( (int) $position->bridgeId );
+		if( $source->check( $position->articleId, FALSE ) )
+			return $source->get( $position->articleId, $position->quantity );
+
+		$quantity	= (int) $position->quantity;
+		$taxOne		= (float) $position->priceTaxed - (float) $position->price;
+		$article	= new Entity_Shop_Bridge_Article( [
+			'id'			=> $position->articleId,
+			'link'			=> '',
+			'title'			=> '#'.$position->articleId,
+			'description'	=> '',
+			'bridge'		=> '',
+			'bridgeId'		=> (string) $position->bridgeId,
+		] );
+		$article->price->one	= (float) $position->price;
+		$article->price->all	= (float) $position->price * $quantity;
+		$article->tax->rate		= (float) $this->env->getConfig()->get( 'module.resource_shop.tax.percent', 19 );
+		$article->tax->one		= $taxOne;
+		$article->tax->all		= $taxOne * $quantity;
+		$article->weight->one	= 0;
+		$article->weight->all	= 0;
+		return $article;
 	}
 }
