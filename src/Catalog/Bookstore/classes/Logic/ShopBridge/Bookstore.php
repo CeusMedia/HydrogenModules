@@ -38,6 +38,8 @@ class Logic_ShopBridge_Bookstore extends Logic_ShopBridge_Abstract
 	{
 		if( isset( $this->cache[$articleId] ) )
 			return $this->cache[$articleId];
+		if( !$strict && !$this->logic->checkArticleId( $articleId ) )
+			return FALSE;
 		$article	= $this->logic->getArticle( $articleId );
 		if( $article ){
 			$this->cache[$articleId]	= $article;

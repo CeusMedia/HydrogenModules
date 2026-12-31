@@ -199,7 +199,7 @@ class Controller_Catalog_Bookstore extends Controller
 
 		$builder	= new RssGoogleBaseBuilder();
 		$builder->setChannelData( [
-			'title'			=> TextTrimmer::trim( $this->env->title, 150 ),
+			'title'			=> TextTrimmer::trim( $this->env->getConfig()->get( 'app.name' ), 150 ),
 			'link'			=> $this->env->url,
 			'description'	=> TextTrimmer::trim( $words->description, 5000 ),
 			'pubDate'		=> date( 'r' ),
@@ -300,7 +300,7 @@ class Controller_Catalog_Bookstore extends Controller
 		$helper		= new View_Helper_Catalog_Bookstore( $this->env );
 		$rss		= new RssBuilder();
 		$data		= [
-			'title'			=> $this->env->title,
+			'title'			=> $this->env->getConfig()->get( 'app.name' ),
 			'link'			=> $this->env->url,
 			'description'	=> $words->description,
 			'pubDate'		=> date( 'r' ),
@@ -329,7 +329,7 @@ class Controller_Catalog_Bookstore extends Controller
 			$children	= $this->logic->getCategories( ['parentId' => $categoryId] );
 			foreach( $children as $category )
 				$categories[]	= $category->categoryId;
-			$model		= new Model_Catalog_Article_Category( $this->env );
+			$model		= new Model_Catalog_Bookstore_Article_Category( $this->env );
 			$articleIds	= [];
 			foreach( $model->getAll( ['categoryId' => $categories] ) as $relation )
 				$articleIds[]	= $relation->articleId;
