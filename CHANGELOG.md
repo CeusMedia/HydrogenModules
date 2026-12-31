@@ -14,13 +14,21 @@ All notable changes to this project are documented in this file.
 
 - Password of user entities is set to NULL instead of unsetting the property, since reading an unset property leads to an error
 
+### Catalog:Bookstore (0.8.2 → 0.8.3), Manage:Catalog:Bookstore (0.7.9 → 0.7.10)
+
+- Fixed: RSS feed failed, since the environment has no title, now `app.name` of the configuration is used
+- Fixed: RSS feed of a category used a model of module Catalog
+- Fixed: slider of related articles was only shown with request parameter `testing123`
+- Fixed: `check()` of the shop bridge threw an exception for removed articles in non-strict mode, too
+
 ### Info:Events (0.2.7 → 0.2.8)
 
 - Removed needless check in calendar
 
-### Resource:Database (0.4.3 → 0.4.4)
+### Resource:Database (0.4.3 → 0.4.5)
 
 - Fixed: connecting failed on PHP 8.5, since constants like `PDO::MYSQL_ATTR_INIT_COMMAND` are deprecated, now `Pdo\Mysql::ATTR_INIT_COMMAND` is used if available
+- Changed: allow all versions of `ceus-media/database` compatible to 0.6.7 or 0.7.1, instead of these two versions only
 
 ### Resource:Authentication (1.0.6 → 1.0.7)
 
@@ -38,6 +46,10 @@ All notable changes to this project are documented in this file.
 
 - Fixed: creation time of stored files has been replaced by current time on reading
 
+### Resource:Mail (1.2.5 → 1.2.6)
+
+- Fixed: jobs for migrating and regenerating mails ignored the mail status, since the condition was a comparison (`>`) instead of an array assignment (`=>`)
+
 ### Resource:Pages (0.9.6 → 0.9.7)
 
 - Fixed: saving pages to file removed the property `template` from page entities having the default template
@@ -46,14 +58,27 @@ All notable changes to this project are documented in this file.
 
 - Fixed: UUID and creation time of stored shares have been replaced by new ones on reading. Since version 0.2.5, addresses and QR codes of new shares have been invalid. QR codes stored since then need to be created again
 
+### Resource:Shop (0.1.1 → 0.1.2)
+
+- Fixed: orders of former versions, having a customer but no user, could not be opened
+- Fixed: orders with articles removed from catalog could not be opened, now a placeholder with the prices as ordered is used
+
 ### Resource:Upload (0.3.7 → 0.3.9)
 
 - Security: `Logic_Upload::setUpload` accepts files uploaded by the current request, only. Faked upload data could be used to read and remove any file accessible by the web server
 - Fixed: `Logic_Upload::getMaxUploadSize` failed on unlimited memory (`memory_limit = -1`), returned 0 on disabled limits and misread limits given in bytes or having lowercase units
 
+### Server:Measurement:InfluxDB (0.2.3 → 0.2.4)
+
+- Fixed: module could not be installed, since version 1 of `guzzlehttp/guzzle` was needed, now version 7 is used
+
 ### Server:System:Exception (0.3.9 → 0.3.10)
 
 - Fixed: the original exception has been hidden by a `TypeError` if the web server does not provide `REQUEST_SCHEME` or `HTTP_HOST`
+
+### Shop (0.9.8 → 0.9.9)
+
+- Fixed: guests did not receive an order confirmation, since name and email address of the billing address were not stored
 
 ### UI:Helper:Input:File (0.3.6 → 0.3.7)
 
@@ -74,6 +99,10 @@ All notable changes to this project are documented in this file.
 ### UI:TEA (0.3 → 0.3.1)
 
 - Fixed: filters and plugins of Simple Template Engine, enabled in module configuration, have never been registered and led to warnings on PHP 8
+
+### Work:Newsletter (1.5.7 → 1.5.8)
+
+- Fixed: list of newsletters did not support status 3 (sent), status 2 is labeled as enqueued now (de, en)
 
 ### Resource:Mail (1.2.0 → 1.2.1)
 
