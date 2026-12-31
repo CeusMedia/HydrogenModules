@@ -119,7 +119,10 @@ class Controller_Shop_Customer extends Controller
 				$data->set( 'country', $country );
 				$addressId	= $this->modelAddress->add( $data->getAll() );
 			}
-			if( $customerMode === Model_Shop_Cart::CUSTOMER_MODE_GUEST ){
+			//  guests are authenticated after first address, so customer mode is "account" on saving billing address
+			$isGuest	= $customerMode === Model_Shop_Cart::CUSTOMER_MODE_GUEST
+				|| !$this->modelUser->get( $relationId )?->email;
+			if( $isGuest ){
 				if( $type === Model_Address::TYPE_BILLING ){
 					/** @var ?Entity_Address $address */
 					$address	= $this->modelAddress->get( $addressId );
