@@ -26,7 +26,7 @@ class Entity_Shop_Order extends Entity
 		'createdAt',
 	];
 
-	public ?Entity_User $customer			= NULL;
+	public Entity_User|Entity_Shop_Customer|NULL $customer	= NULL;
 	public ?array $positions				= NULL;
 	public ?object $shipping				= NULL;
 	public ?object $payment					= NULL;
