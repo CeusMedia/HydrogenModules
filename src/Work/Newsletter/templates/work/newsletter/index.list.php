@@ -23,13 +23,15 @@ $statusIcons		= [
 	-1		=> 'remove',
 	0		=> 'star',
 	1		=> 'check',
-	2		=> 'globe',
+	2		=> 'clock-o',
+	3		=> 'globe',
 ];
 $statusColors	= [
 	-1		=> "error",
 	0		=> "warning",
 	1		=> "success",
-	2		=> "info",
+	2		=> "warning",
+	3		=> "info",
 ];
 
 extract( $view->populateTexts( ['noneExisting', 'noneFound'], 'html/work/newsletter/index/list/' ) );
