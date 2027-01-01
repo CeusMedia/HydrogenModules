@@ -10,28 +10,95 @@ All notable changes to this project are documented in this file.
 
 - Fixed: deprecations of PHP 8.4 and 8.5 in several modules: implicitly nullable parameters, casts `(boolean)` and `(integer)`, `case` followed by semicolon and `curl_close()`
 
+### Admin:Log:Exception (0.7.1 → 0.7.2), Server:Log:Exception (0.6.4 → 0.6.5)
+
+- Security: action `stats` is not public anymore, since it shows the message of the latest exception. Monitoring clients without login cannot use it anymore, users need the right on this action
+
+### Admin:Mail (1.0.8 → 1.0.9)
+
+- Fixed: editor of mail templates did not support older, comma separated lists of images and styles
+- Fixed: export of mail templates without images or styles led to warnings
+
 ### Base:User:Provision (0.2.2 → 0.2.3), Manage:Projects (0.7.7 → 0.7.8)
 
 - Password of user entities is set to NULL instead of unsetting the property, since reading an unset property leads to an error
 
-### Catalog:Bookstore (0.8.2 → 0.8.3), Manage:Catalog:Bookstore (0.7.9 → 0.7.10)
+### Catalog (0.6.6 → 0.6.7)
 
+- Security: fixed SQL injection in search by term, author and category
+
+### Catalog:Bookstore (0.8.2 → 0.8.4), Manage:Catalog:Bookstore (0.7.9 → 0.7.11)
+
+- Security: fixed SQL injection in search by term, author and category
 - Fixed: RSS feed failed, since the environment has no title, now `app.name` of the configuration is used
 - Fixed: RSS feed of a category used a model of module Catalog
 - Fixed: slider of related articles was only shown with request parameter `testing123`
 - Fixed: `check()` of the shop bridge threw an exception for removed articles in non-strict mode, too
+- Fixed: uploading a cover did nothing
+- Fixed: prices entered with decimal comma were stored as entered and lost their cents on calculation
+- Fixed: filter by author had no effect, filters without match showed all articles
 
 ### Info:Events (0.2.7 → 0.2.8)
 
 - Removed needless check in calendar
+
+### Info:Newsletter (0.7.7 → 0.7.9)
+
+- Fixed: showing a received newsletter in browser failed if an external style could not be loaded
+- Fixed: job `Newsletter.send` always failed, since queues were ordered by the unknown column `toBeSent`, so no newsletter has been sent
+
+### Manage:Content:Documents (0.5.8 → 0.5.9)
+
+- Security: executable files (like PHP) and hidden files cannot be uploaded anymore, neither can documents be renamed this way
+- Security: paths are not accepted anymore on replacing, renaming and removing documents
+- Fixed: renaming documents used a wrong path. Users need the right on action `rename`
+
+### Manage:Content:Images (0.5.2 → 0.5.3)
+
+- Security: only images with configured extensions can be uploaded, executable files (like PHP) cannot be uploaded or created by renaming images or folders anymore
+- Security: paths outside of the image folder are not accepted anymore
+- Module needs Resource:Upload (0.3.11)
+
+### Manage:Content:Locales (0.6.6 → 0.6.7)
+
+- Fixed: saving texts by shortcut (Ctrl+S) in CodeMirror used a wrong address and failed
+
+### Manage:Galleries (0.6.1 → 0.6.2)
+
+- Fixed: removing a gallery failed
+- Fixed: galleries could not be edited if an image file is missing
+
+### Manage:Pages (1.3.2 → 1.3.3)
+
+- Fixed: adding pages failed, since creation date was missing and full path was updated in the wrong app
+
+### Manage:Shop (0.5.1 → 0.5.3)
+
+- Fixed: statistics failed on every first of January (division by zero) and without orders, trend of finished years was extrapolated
+- Fixed: filter by customer had no effect, now customer addresses and user accounts are searched
+- Fixed: last pages of order list could not be reached
+- Fixed: orders without customer (aborted carts) could not be opened
+- Fixed: adding a shipping zone without countries led to a warning
+
+### Manage:Shop:Specials (0.2.2 → 0.2.3)
+
+- Fixed: adding specials failed, since style columns were not set
+
+### Manage:Users (0.8.4 → 0.8.5)
+
+- Fixed: adding users failed, since the form had no CSRF token
+- Fixed: removing users did nothing, since a link was used instead of a form. The current user is logged out only on removing the own account
+- Fixed: description of new roles was replaced by the title
 
 ### Resource:Database (0.4.3 → 0.4.5)
 
 - Fixed: connecting failed on PHP 8.5, since constants like `PDO::MYSQL_ATTR_INIT_COMMAND` are deprecated, now `Pdo\Mysql::ATTR_INIT_COMMAND` is used if available
 - Changed: allow all versions of `ceus-media/database` compatible to 0.6.7 or 0.7.1, instead of these two versions only
 
-### Resource:Authentication (1.0.6 → 1.0.7)
+### Resource:Authentication (1.0.6 → 1.0.8)
 
+- Security: users which have been disabled, banned or removed are logged out on next request, before they could go on working until end of session
+- Security: a changed role of a user is applied on next request, before it was applied on next login only
 - Fixed: denied access without login redirects to login again, instead of showing an error page. Needs hook `App:onHttpException` of Hydrogen Framework, available in versions after 1.1.2. The requested page is carried including its query parameters, on GET requests only
 - Changed: AJAX requests without login are responded with status 401 instead of 403
 - Changed: open pages go to login after session has expired and return to the same path after login, even if done in another tab. Also checked on returning to a tab and after sleep mode of computer
@@ -46,13 +113,22 @@ All notable changes to this project are documented in this file.
 
 - Fixed: creation time of stored files has been replaced by current time on reading
 
-### Resource:Mail (1.2.5 → 1.2.6)
+### Resource:Mail (1.2.5 → 1.2.8)
 
 - Fixed: jobs for migrating and regenerating mails ignored the mail status, since the condition was a comparison (`>`) instead of an array assignment (`=>`)
+- Fixed: images and styles of mail templates were missing in mails sent by a backend, now files of the frontend are found, too
+- Job `Mail.Archive.migrate` converts mails stored by CeusMedia/Mail v1, which could not be read anymore, use `--limit` to convert more than 1000 mails
+- Fixed: job `Mail.Archive.migrate` failed on mails with empty columns and changed mail templates in dry mode
 
-### Resource:Pages (0.9.6 → 0.9.7)
+### Resource:Newsletter (0.6.3 → 0.6.5)
+
+- Fixed: preview and web view of newsletters failed if an external style could not be loaded, now these are shown without it. Sending still fails in this case, to not send letters without styles
+- Fixed: numeric fields of reader entities are converted, needed for importing CSV files
+
+### Resource:Pages (0.9.6 → 0.9.8)
 
 - Fixed: saving pages to file removed the property `template` from page entities having the default template
+- Fixed: adding pages and updating the full path failed on pages stored in a config file
 
 ### Resource:Shares (0.2.7 → 0.2.8)
 
@@ -63,10 +139,28 @@ All notable changes to this project are documented in this file.
 - Fixed: orders of former versions, having a customer but no user, could not be opened
 - Fixed: orders with articles removed from catalog could not be opened, now a placeholder with the prices as ordered is used
 
-### Resource:Upload (0.3.7 → 0.3.9)
+### Resource:Upload (0.3.7 → 0.3.11)
 
+- Added: `Logic_Upload::checkIsNotExecutable()` and `Logic_Upload::isExecutableFileName()`
 - Security: `Logic_Upload::setUpload` accepts files uploaded by the current request, only. Faked upload data could be used to read and remove any file accessible by the web server
 - Fixed: `Logic_Upload::getMaxUploadSize` failed on unlimited memory (`memory_limit = -1`), returned 0 on disabled limits and misread limits given in bytes or having lowercase units
+- Fixed: `Logic_Upload::scaleImage` failed without quality and misused quality as interpolation flag, now quality is applied on saving
+
+### Resource:Users (0.4.9 → 0.4.10)
+
+- Fixed: adding roles failed, since `Logic_Role::hasByTitle` returned an object or NULL and dates of role entity did not accept integers
+
+### Security:Limiter:Request (0.2.1 → 0.2.2)
+
+- Fixed: hook failed within remote environments, used by backends for previews and mails of the frontend
+
+### Server:IP:Lock (0.3.9 → 0.3.10)
+
+- Fixed: adding filters failed without given status
+
+### Server:Log:Request (0.2.8 → 0.2.9)
+
+- Fixed: hooks failed within remote environments, used by backends for previews and mails of the frontend
 
 ### Server:Measurement:InfluxDB (0.2.3 → 0.2.4)
 
@@ -100,9 +194,15 @@ All notable changes to this project are documented in this file.
 
 - Fixed: filters and plugins of Simple Template Engine, enabled in module configuration, have never been registered and led to warnings on PHP 8
 
-### Work:Newsletter (1.5.7 → 1.5.8)
+### Work:Newsletter (1.5.7 → 1.5.10)
 
+- Fixed: adding newsletters failed if the template has no sender address or name
 - Fixed: list of newsletters did not support status 3 (sent), status 2 is labeled as enqueued now (de, en)
+- Security: files uploaded for importing readers stayed in the web folder and could be downloaded without login, now they are removed after import. Please remove existing files `import_newsletter_group_*.dat` in installed apps
+- Fixed: list of groups was empty in CSV import
+- Fixed: list of received newsletters of a reader was always empty
+- Fixed: mails to new readers were never sent, since the queue job of the frontend does not know their classes, now they are sent directly
+- Fixed: adding a template from a theme and cancel link of template export
 
 ### Resource:Mail (1.2.0 → 1.2.1)
 
