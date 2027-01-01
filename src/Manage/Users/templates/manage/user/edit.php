@@ -76,12 +76,14 @@ $buttonSave			= HtmlElements::Button( 'saveUser', $iconSave.'&nbsp;'.$w->buttonS
 
 $buttonRemove		= '';
 if( $env->getAcl()->has( 'manage/user', 'remove' ) ){
-	$buttonRemove		= HtmlElements::LinkButton(
-		'./manage/user/remove/'.$user->userId,
-		$iconRemove.'&nbsp;'.$w->buttonRemove,
-		'btn btn-mini btn-danger',
-		$w->buttonRemoveConfirm
-	);
+	$buttonRemove		= HtmlTag::create( 'button', $iconRemove.'&nbsp;'.$w->buttonRemove, [	//  submit form (with CSRF token) to remove action
+		'type'				=> 'submit',
+		'name'				=> 'removeUser',
+		'class'				=> 'btn btn-mini btn-danger',
+		'formaction'		=> './manage/user/remove/'.$user->userId,
+		'formnovalidate'	=> 'formnovalidate',
+		'onclick'			=> 'return confirm('.json_encode( (string) $w->buttonRemoveConfirm ).');',
+	] );
 }
 
 $buttonRole	= '';

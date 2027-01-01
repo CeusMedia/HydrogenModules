@@ -60,6 +60,7 @@ $panelAdd	= '
 	<h3>'.$w->heading.'</h3>
 	<div class="content-panel-inner">
 		<form name="editUser" action="./manage/user/add" method="post" autocomplete="off">
+			'.View_Helper_CSRF::renderStatic( $env, 'manageUserAdd' ).'
 			<div class="row-fluid">
 				<div class="span2">
 					<label for="input_username" class="mandatory">'.$w->labelUsername.'</label>

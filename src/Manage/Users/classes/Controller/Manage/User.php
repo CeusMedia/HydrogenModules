@@ -611,13 +611,15 @@ class Controller_Manage_User extends Controller
 			];
 			$this->callHook( 'User', 'remove', $this, $payload );
 			$dbc->commit();
-			$this->restart( 'auth/logout' );
 		}
 		catch( Exception $e ){
 			//	 @todo handle exception
-			$this->messenger->noteError( $this->getWords( 'msg' )['errorFailed'], $e->getMessage() );
 			$dbc->rollBack();
+			$this->messenger->noteError( $this->getWords( 'msg' )['errorFailed'], $e->getMessage() );
+			$this->restart( 'edit/'.$user->userId, TRUE );
 		}
+		if( (string) $user->userId === (string) $this->env->getSession()->get( 'auth_user_id' ) )
+			$this->restart( 'auth/logout' );														//  removed own account
 //		$this->modelUser->remove( $user->userId );
 		$this->messenger->noteSuccess( $words->msgSuccess, $user->username );
 	}

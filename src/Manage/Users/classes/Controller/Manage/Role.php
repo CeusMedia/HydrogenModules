@@ -48,9 +48,9 @@ class Controller_Manage_Role extends Controller
 				if( !$this->logicRole->hasByTitle( $data->get( 'title' ) ) ){
 					$roleId		= $this->logicRole->add(
 						$data->get( 'title' ),
-						$data->get( 'title' ),
-						$data->get( 'access' ),
-						$data->get( 'register' ),
+						(string) $data->get( 'description' ),
+						(int) $data->get( 'access' ),
+						(int) $data->get( 'register' ),
 					);
 					$this->restart( 'edit/'.$roleId, TRUE );
 				}
