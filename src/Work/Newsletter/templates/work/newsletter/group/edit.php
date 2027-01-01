@@ -113,7 +113,6 @@ extract( $view->populateTexts( ['above', 'bottom', 'top'], 'html/work/newsletter
 return $textTop.'
 <div class="newsletter-content">
 	'.$tabsMain.'
-	<!--<a href="./work/newsletter/group" class="btn btn-mini">'.$iconCancel.$w->buttonList.'</a>-->
 	'.$textAbove.'
 	<div class="row-fluid">
 		<div class="span4">

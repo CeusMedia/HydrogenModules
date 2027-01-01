@@ -21,9 +21,9 @@ $optStatus	= HtmlElements::Options( $optStatus );*/
 $w	= (object) $words['import'];
 
 $optGroupId	= [];
-foreach( $groups as $group )
-	$optGroupId[$group->newsletterGroupId]	= $group->title;
-$optGroupId	= HtmlElements::Options( $optGroupId );
+foreach( $groups as $item )
+	$optGroupId[$item->newsletterGroupId]	= $item->title;
+$optGroupId	= HtmlElements::Options( $optGroupId, $groupId ?? NULL );
 
 $helperUpload	= new View_Helper_Input_File( $env );
 $helperUpload->setName( 'upload' );

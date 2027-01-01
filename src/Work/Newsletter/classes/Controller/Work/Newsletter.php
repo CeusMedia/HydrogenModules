@@ -505,8 +505,8 @@ class Controller_Work_Newsletter extends Controller
 		else if( '' !== $newsletterTemplateId ){														//  from newsletter template
 			$template	= $this->logic->getTemplate( $newsletterTemplateId );							//  load template
 			$data		= [																				//  extend prepared data by newsletter template data
-				'senderName'	=> $template->senderName,												//  ... carry sender name
-				'senderAddress'	=> $template->senderAddress,											//  ... carry sender address
+				'senderName'	=> $template->senderName ?? '',											//  ... carry sender name
+				'senderAddress'	=> $template->senderAddress ?? '',										//  ... carry sender address
 				'html'			=> str_replace( '[#app.url#]', '', $template->html ),
 				'plain'			=> str_replace( '[#app.url#]', '', $template->plain ),
 			];

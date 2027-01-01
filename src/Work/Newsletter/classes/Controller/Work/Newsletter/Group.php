@@ -83,6 +83,7 @@ class Controller_Work_Newsletter_Group extends Controller
 		}
 		$this->addData( 'groupId', $groupId );
 		$this->addData( 'group', $this->logic->getGroup( $groupId ) );
+		$this->addData( 'groups', $this->logic->getGroups( [], ['title' => 'ASC'] ) );
 
 		$orders		= ['firstname' => 'ASC', 'surname' => 'ASC'];
 		$readers	= $this->logic->getReadersOfGroup( $groupId, [], $orders );
@@ -174,7 +175,12 @@ class Controller_Work_Newsletter_Group extends Controller
 			};
 
 			try{
-				$count	= $logicImportStrategy->import( $fileName, $groupId );
+				try{
+					$count	= $logicImportStrategy->import( $fileName, $groupId );
+				}
+				finally{
+					@unlink( $fileName );														//  contains personal data and is stored in web folder
+				}
 				$this->messenger->noteSuccess( $this->getWords( 'msg' )['successImported'], $count );
 			}
 			catch( Throwable $e ){

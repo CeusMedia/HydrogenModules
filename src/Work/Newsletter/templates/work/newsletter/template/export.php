@@ -140,7 +140,7 @@ return '
 					</div>
 					<div class="buttonbar">
 						'.HtmlTag::create( 'a', $iconCancel.'&nbsp;'.$w->buttonCancel, [
-							'href'		=> './work/newsletter/template/'.$template->newsletterTemplateId,
+							'href'		=> './work/newsletter/template/edit/'.$template->newsletterTemplateId,
 							'class'		=> 'btn',
 						] ).'
 						'.HtmlTag::create( 'button', $iconExport.'&nbsp;'.$w->buttonSave, [

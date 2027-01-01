@@ -17,7 +17,7 @@ $tabsMain		= $tabbedLinks ? $view->renderMainTabs( 'work/newsletter/template' ) 
 $optTemplate	= ['' => '-'];
 foreach( $templates as $item )
 	$optTemplate[$item->newsletterTemplateId]	= $item->title;
-$optTemplate	= HtmlElements::Options( $optTemplate, $template->templateId );
+$optTemplate	= HtmlElements::Options( $optTemplate, $template->templateId ?? $template->newsletterTemplateId );
 
 $iconCancel	= HtmlTag::create( 'i', '', ['class' => "fa fa-fw fa-arrow-left"] ).'&nbsp;';
 $iconSave	= HtmlTag::create( 'i', '', ['class' => "fa fa-fw fa-check"] ).'&nbsp;';

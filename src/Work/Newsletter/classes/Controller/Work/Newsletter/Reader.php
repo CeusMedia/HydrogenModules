@@ -113,7 +113,7 @@ class Controller_Work_Newsletter_Reader extends Controller
 		$this->addData( 'reader', $this->logic->getReader( $readerId ) );
 		$this->addData( 'groups', $this->logic->getGroups( [], ['title' => 'ASC'] ) );
 		$this->addData( 'readerGroups', $this->logic->getGroupsOfReader( $readerId, [], ['title' => 'ASC'] ) );
-		$this->addData( 'readerLetters', $this->logic->getLettersOfReader( $readerId, ['status' => '>= 1'], ['title' => 'ASC'] ) );
+		$this->addData( 'readerLetters', $this->logic->getLettersOfReader( $readerId, ['status' => '>= 1'], ['sentAt' => 'DESC'] ) );
 	}
 
 	/**
@@ -503,7 +503,13 @@ class Controller_Work_Newsletter_Reader extends Controller
 			$language		= $this->env->getLanguage()->getLanguage();
 			$logicMail		= Logic_Mail::getInstance( $this->env );
 			$logicMail->appendRegisteredAttachments( $mail, $language );
-			$logicMail->handleMail( $mail, $receiver, $language );
+			try{
+				$logicMail->handleMail( $mail, $receiver, $language, TRUE );						//  send now, since mail class is unknown to queue job of frontend
+			}
+			catch( Exception $e ){
+				$this->env->getLog()->logException( $e );
+				$this->messenger->noteError( $this->getWords( 'msg' )['errorMailNotSent'] );
+			}
 		}
 		$this->restart( match( strtolower( $this->request->get( 'nextAction' ) ) ){
 			'add'		=> 'add',
