@@ -60,6 +60,20 @@ class Logic_Upload extends CapsuledLogic
 	}
 
 	/**
+	 *	Indicates whether name of uploaded file is safe, meaning: a web server will not execute the file.
+	 *	@access		public
+	 *	@param		boolean			$noteError			Flag: note negative result as upload error
+	 *	@return		boolean
+	 */
+	public function checkIsNotExecutable( bool $noteError = FALSE ): bool
+	{
+		$isExecutable	= self::isExecutableFileName( $this->upload->name );
+		if( $isExecutable && $noteError && !$this->upload->error )
+			$this->upload->error	= 15;
+		return !$isExecutable;
+	}
+
+	/**
 	 *	Indicates whether uploaded file is an (excepted) image.
 	 *	@access		public
 	 *	@param		boolean			$noteError			Flag: note negative result as upload error
@@ -253,6 +267,27 @@ class Logic_Upload extends CapsuledLogic
 		return $this->upload->type;
 	}
 
+	/**
+	 *	Indicates whether a file could be executed or interpreted by a web server, judged by its name.
+	 *	Checks all extensions, since servers can be configured to execute files like "script.php.txt".
+	 *	Hidden files, like ".htaccess" or ".user.ini", are seen as executable, too.
+	 *	@static
+	 *	@access		public
+	 *	@param		string		$fileName
+	 *	@return		boolean
+	 */
+	public static function isExecutableFileName( string $fileName ): bool
+	{
+		$fileName	= strtolower( trim( basename( str_replace( '\\', '/', $fileName ) ) ) );
+		if( str_starts_with( $fileName, '.' ) )
+			return TRUE;
+		$pattern	= '/^(php\d*|phps|phpt|pht|phtml?|phar|inc|f?cgi|pl|py|rb|sh|bash|aspx?|as[hm]x|cer|jspx?|cfm|shtml?|stm|htaccess|htpasswd)$/';
+		foreach( array_slice( explode( '.', $fileName ), 1 ) as $extension )
+			if( preg_match( $pattern, trim( $extension ) ) )
+				return TRUE;
+		return FALSE;
+	}
+
 	public function sanitizeFileName(): string
 	{
 		if( UPLOAD_ERR_NO_FILE === $this->upload->error )
@@ -337,7 +372,9 @@ class Logic_Upload extends CapsuledLogic
 		$this->saveTo( $targetFile );
 		$image		= new Image( $targetFile );
 		$processor	= new ImageProcessing( $image );
-		$processor->scaleDownToLimit( $maxWidth, $maxHeight, $quality );
+		$processor->scaleDownToLimit( $maxWidth, $maxHeight );
+		if( NULL !== $quality )
+			$image->setQuality( $quality );
 		$image->save();
 		return TRUE;
 	}
