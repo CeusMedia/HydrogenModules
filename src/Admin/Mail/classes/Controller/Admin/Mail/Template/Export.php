@@ -91,6 +91,8 @@ class Controller_Admin_Mail_Template_Export extends Controller
 		$template	= $this->checkTemplate( $templateId );
 		$files		= ['styles' => [], 'images' => []];
 		foreach( array_keys( $files ) as $topic ){
+			if( '' === trim( $template->$topic ?? '' ) )
+				continue;
 			if( $template->{$topic}[0] === '[' )
 				$source	= json_decode( $template->$topic );
 			else

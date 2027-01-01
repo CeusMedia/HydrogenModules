@@ -28,7 +28,10 @@ $trigger->setInputId( 'input_template_image' );
 $listImages	= '<div class="alert alert-warning"><em class="muted">'.$words['edit-image-list']['empty'].'</em></div>';
 if( $template->images ){
 	$list	= [];
-	foreach( json_decode( $template->images, TRUE ) as $nr => $item ){
+	$items	= str_starts_with( $template->images, '[' )											//  JSON or (older) comma separated list
+		? json_decode( $template->images, TRUE )
+		: preg_split( '/\s*,\s*/', $template->images );
+	foreach( $items as $nr => $item ){
 		$image		= '';
 		$rowClass	= 'error';
 		$buttonOpen	= HtmlTag::create( 'button', $iconView, [

@@ -32,7 +32,10 @@ $listStyles	= '<div class="alert alert-warning"><em class="muted">'.$words['edit
 
 if( $template->styles ){
 	$list	= [];
-	foreach( json_decode( $template->styles, TRUE ) as $item ){
+	$items	= str_starts_with( $template->styles, '[' )											//  JSON or (older) comma separated list
+		? json_decode( $template->styles, TRUE )
+		: preg_split( '/\s*,\s*/', $template->styles );
+	foreach( $items as $item ){
 		$rowClass	= 'error';
 		$buttonOpen	= HtmlTag::create( 'button', $iconView, [
 			'type'		=> 'button',
