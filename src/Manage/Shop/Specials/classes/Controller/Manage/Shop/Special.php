@@ -39,6 +39,8 @@ class Controller_Manage_Shop_Special extends Controller
 				'articleId'		=> $this->request->get( 'articleId' ),
 				'creatorId'		=> $logicAuth->getCurrentUserId(),
 				'title'			=> $this->request->get( 'title' ),
+				'styleRules'	=> '',
+				'styleFiles'	=> '',
 				'createdAt'		=> time(),
 				'modifiedAt'	=> time(),
 			);
