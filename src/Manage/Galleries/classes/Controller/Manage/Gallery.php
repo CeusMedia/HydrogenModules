@@ -195,12 +195,12 @@ class Controller_Manage_Gallery extends Controller
 	{
 		$gallery	= $this->getGallery( $galleryId );
 		$words		= (object) $this->getWords( 'msg' );
-		foreach( $this->modelGallery->getAllByIndex( 'galleryId', $galleryId ) as $image ){
+		foreach( $this->modelImage->getAllByIndex( 'galleryId', $galleryId ) as $image ){
 			if( file_exists( $this->getPath( $gallery ).$image->filename ) )
 				unlink( $this->getPath( $gallery ).$image->filename );
 			if( file_exists( $this->getPath( $gallery, TRUE ).$image->filename ) )
 				unlink( $this->getPath( $gallery, TRUE ).$image->filename );
-			$this->modelGallery->remove( $image->galleryImageId );
+			$this->modelImage->remove( $image->galleryImageId );
 		}
 		if( file_exists( $this->getPath( $gallery, TRUE ) ) )
 			FolderEditor::removeFolder( $this->getPath( $gallery, TRUE ) );

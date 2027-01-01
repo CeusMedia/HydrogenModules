@@ -18,8 +18,14 @@ if( $images ){
 		$thumb		= $view->renderThumbnail( $image, TRUE, $gallery->path );
 		$thumb		= HtmlTag::create( 'img', NULL, ['src' => $baseUri.$gallery->path.'/'.$image->filename] );
 		$urlRemove	= './manage/gallery/removeImage/'.$image->galleryImageId;
-		$source		= new Image( $baseUri.$gallery->path.'/'.$image->filename );
-		$size		= $source->getWidth().'x'.$source->getHeight();
+		$filePath	= $baseUri.$gallery->path.'/'.$image->filename;
+		$dimensions	= '-';
+		$fileDate	= '-';
+		if( file_exists( $filePath ) ){																//  image file may have been removed
+			$source		= new Image( $filePath );
+			$dimensions	= $source->getWidth().'x'.$source->getHeight().' '.$w->itemDimensionsUnit;
+			$fileDate	= date( "d.m.Y", filemtime( $filePath ) ).' <small class="muted">'.date( "H:i:s", filemtime( $filePath ) ).'</small>';
+		}
 		$item		= '
 <div class="row-fluid">
 	<div class="span3">
@@ -42,8 +48,8 @@ if( $images ){
 						<th>'.$w->itemFilename.'</th>
 					</tr>
 					<tr>
-						<td>'.$source->getWidth().'x'.$source->getHeight().' '.$w->itemDimensionsUnit.'</td>
-						<td>'.date( "d.m.Y", filemtime( $source->getFileName() ) ).' <small class="muted">'.date( "H:i:s", filemtime( $source->getFileName() ) ).'</small></td>
+						<td>'.$dimensions.'</td>
+						<td>'.$fileDate.'</td>
 						<td>'.$image->filename.'</td>
 					</tr>
 				</tbody>
