@@ -132,7 +132,7 @@ class Job_Newsletter extends Job_Abstract
 		/** @var ?Entity_Newsletter_Queue $queue */
 		$queue	= $modelQueue->getByIndices(
 			['status' => Model_Newsletter_Queue::STATUS_NEW],
-			['toBeSent' => 'ASC'],
+			['toBeSentAt' => 'ASC'],
 		);
 		if( NULL !== $queue ){
 			$resultData['queue']	= $queue->newsletterQueueId;

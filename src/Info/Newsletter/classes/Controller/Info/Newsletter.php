@@ -314,7 +314,8 @@ class Controller_Info_Newsletter extends Controller
 		try{
 			$this->logic->checkReaderLetterId( $readerLetterId, TRUE );
 			$mail	= new Mail_Newsletter( $this->env, [
-				'readerLetterId'	=> $this->logic->getReaderLetter( $readerLetterId )
+				'readerLetter'	=> $this->logic->getReaderLetter( $readerLetterId ),
+				'webView'		=> TRUE,
 			] );
 			print( $mail->getContent( Mail_Abstract::CONTENT_TYPE_HTML_RENDERED ) );
 			exit;
