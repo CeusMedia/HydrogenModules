@@ -12,7 +12,7 @@ var ModuleManageContentLocale = {
 
 	onCodeMirrorSave: function(cm){
 		$.ajax({
-			url: "./ajax/manage/content/saveContent",
+			url: "./ajax/manage/content/locale/saveContent",
 			data: {content: cm.getValue()},
 			dataType: "json",
 			method: "post",
