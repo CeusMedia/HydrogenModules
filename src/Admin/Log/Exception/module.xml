@@ -5,7 +5,7 @@
 	<title>Admin: Log: Exception</title>
 	<description><![CDATA[Viewer for logged exceptions.]]></description>
 	<category>Administration</category>
-	<version>0.7.1</version>
+	<version>0.7.2</version>
 	<log version="0.1">Initial prototype.</log>
 	<log version="0.1.1">Testable alpha version.</log>
 	<log version="0.1.2">Replace file and folder class calls to use CeusMedia:Common.</log>
@@ -25,6 +25,7 @@
 	<log version="0.6.8">Add ID filter.</log>
 	<log version="0.7.0">Refactor exception view with view helper and style.</log>
 	<log version="0.7.1">Extract hard-coded texts to locales (de, en).</log>
+	<log version="0.7.2">Security: Statistics are not public anymore, access needs right on action "stats".</log>
 	<company site="https://ceusmedia.de/">Ceus Media</company>
 	<author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
 	<files>
@@ -42,5 +43,4 @@
  	</files>
 	<relations/>
 	<link path="admin/log/exception" access="acl" rank="96">Exception-Log</link>
-	<link path="admin/log/exception/stats" access="public"/>
 </module>
