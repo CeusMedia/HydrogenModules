@@ -566,13 +566,14 @@ abstract class Mail_Abstract
 				if( str_starts_with( $image, 'http' ) )
 					throw new NotSupportedException( 'Not implemented yet' );
 				else{
-					if( !file_exists( $this->env->uri.$image ) ){
+					$imageFile	= $this->detectTemplateFile( $image );
+					if( NULL === $imageFile ){
 						$this->env->getLog()->log( 'error', 'Loading image from "'.$image.'" failed' );
 						$messenger->noteError( 'Loading image from "'.$this->env->uri.$image.'" failed.' );
 						continue;
 					}
 				}
-				$this->mail->addInlineImage( 'image'.( $nr + 1), $this->env->uri.$image, NULL, 'base64' );
+				$this->mail->addInlineImage( 'image'.( $nr + 1), $imageFile, NULL, 'base64' );
 			}
 		}
 
@@ -590,11 +591,12 @@ abstract class Mail_Abstract
 					}
 				}
 				else{
-					if( !file_exists( $this->env->uri.$style ) ){
+					$styleFile	= $this->detectTemplateFile( $style );
+					if( NULL === $styleFile ){
 						$messenger->noteError( 'Loading mail style from "'.$this->env->uri.$style.'" failed.' );
 						continue;
 					}
-					$content	= FileReader::load( $this->env->uri.$style );
+					$content	= FileReader::load( $styleFile );
 				}
 	//			$content	= preg_replace( '/\/\*.*\*\//su', '', $content );
 				$styleTag	= HtmlTag::create( 'style', $content, ['type' => 'text/css'] );
@@ -663,6 +665,24 @@ abstract class Mail_Abstract
 	 *		return $this;
 	 */
 	abstract protected function generate(): static;
+
+	/**
+	 *	Finds image or style file of mail template, within this app or its frontend (if this app is a backend).
+	 *	@param		string		$filePath		File path relative to app root
+	 *	@return		string|NULL
+	 *	@throws		ReflectionException
+	 */
+	protected function detectTemplateFile( string $filePath ): ?string
+	{
+		if( file_exists( $this->env->uri.$filePath ) )
+			return $this->env->uri.$filePath;
+		if( $this->env->getModules()->has( 'Resource_Frontend' ) ){
+			$frontendPath	= Logic_Frontend::getInstance( $this->env )->getPath();
+			if( file_exists( $frontendPath.$filePath ) )
+				return $frontendPath.$filePath;
+		}
+		return NULL;
+	}
 
 	/**
 	 *	Get template to use.

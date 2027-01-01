@@ -14,6 +14,7 @@ use Entity_Newsletter_Template as TemplateEntity;
 class Mail_Newsletter extends Mail_Abstract
 {
 	protected string $cachePath			= 'contents/cache/';
+	protected array $missingStyles		= [];
 	protected array $additionalPlaceholderKeys	= [
 		'linkView',
 		'linkUnregister',
@@ -72,7 +73,18 @@ class Mail_Newsletter extends Mail_Abstract
 			if( file_exists( $this->cachePath.md5( $url ) ) )
 				$styles		.= FileReader::load( $this->cachePath.md5( $url ) );
 			else{
-				$content	= NetReader::readUrl( $url );
+				try{
+					$content	= NetReader::readUrl( $url, [CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 15] );
+				}
+				catch( Exception $e ){
+					$isPreview	= (bool) ( $this->data['preview'] ?? FALSE );
+					if( !$isPreview && !( $this->data['webView'] ?? FALSE ) )						//  never send letters without styles
+						throw $e;
+					$this->env->getLog()?->log( 'warn', 'Loading newsletter style from "'.$url.'" failed: '.$e->getMessage() );
+					if( $isPreview )
+						$this->missingStyles[]	= $url;
+					continue;
+				}
 				FileWriter::save( $this->cachePath.md5( $url ), $content );
 				$styles		.= $content;
 			}
@@ -288,6 +300,7 @@ class Mail_Newsletter extends Mail_Abstract
 
 		$html	= $helper->setMode( View_Helper_Newsletter_Mail::MODE_HTML )->render();
 		$html	= $this->applyPremailer( $html );
+		$html	= $this->renderMissingStylesNotice().$html;
 
 		$replacements	= array_intersect_key( $helper->getData(), array_flip( $this->additionalPlaceholderKeys ) );
 		$this->setHtml( $html, $this->templateId, $replacements );
@@ -297,5 +310,20 @@ class Mail_Newsletter extends Mail_Abstract
 		$this->setText( $plainText, $this->templateId, $replacements );
 
 		return $this;
+	}
+
+	/**
+	 *	Renders notice about styles which could not be loaded, shown in preview only.
+	 *	@return		string
+	 */
+	protected function renderMissingStylesNotice(): string
+	{
+		if( [] === $this->missingStyles )
+			return '';
+		$words		= $this->env->getLanguage()->getSection( 'resource/newsletter', 'preview' );
+		$message	= sprintf( $words['missingStyles'] ?? 'Styles not loaded: %s', join( ', ', $this->missingStyles ) );
+		return HtmlTag::create( 'div', htmlspecialchars( $message, ENT_QUOTES, 'UTF-8' ), [
+			'style'	=> 'padding: 8px; background: #FFF3CD; color: #664D03; font-family: sans-serif; font-size: 13px',
+		] );
 	}
 }

@@ -282,7 +282,13 @@ class View_Helper_Newsletter
 			if( $cache->has( $cacheKey ) )
 				$styles		.= $cache->get( $cacheKey );
 			else{
-				$content	= NetReader::readUrl( $url );
+				try{
+					$content	= NetReader::readUrl( $url, [CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 15] );
+				}
+				catch( Exception $e ){																//  show newsletter without this style
+					$this->env->getLog()?->log( 'warn', 'Loading newsletter style from "'.$url.'" failed: '.$e->getMessage() );
+					continue;
+				}
 				$cache->set( $cacheKey, $content );
 				$styles		.= $content;
 			}

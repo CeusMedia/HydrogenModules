@@ -61,6 +61,7 @@ class Job_Mail_Migration extends Job_Abstract
 			try{
 				$this->_migrateCompression( $mailClone );
 				Logic_Mail_Compressor::detectUsedMailCompression( $mailClone );
+				$this->_migrateLegacyObject( $mailClone );
 				$this->_detectMailClass( $mailClone );
 				$this->_migrateMailClass( $mailClone );
 				$this->_migrateSenderAddress( $mailClone );
@@ -87,7 +88,8 @@ class Job_Mail_Migration extends Job_Abstract
 		}
 		$this->out();
 		$this->showErrors( 'migrate', $fails );
-		$this->_migrateMailTemplates();
+		if( !$this->dryMode )
+			$this->_migrateMailTemplates();
 	}
 
 	/**
@@ -168,7 +170,7 @@ class Job_Mail_Migration extends Job_Abstract
 		foreach( $clone as $key => $value ){
 			if( in_array( $key, $this->model->getColumns() ) ){
 				$newColumn = !isset( $original->$key ) && $value;
-				$changedColumn = trim( $original->$key ) != trim( $value );
+				$changedColumn = trim( (string) $original->$key ) !== trim( (string) $value );
 //						print( "Col: ".$key.' '.($newColumn?'N':'').($changedColumn?'C':'').PHP_EOL );
 				if( $newColumn || $changedColumn ){
 					$changes[$key]	= (object) [
@@ -229,8 +231,8 @@ class Job_Mail_Migration extends Job_Abstract
 		foreach( $changes as $key => $values ){
 			$changeList[]		= vsprintf( '%s: %s => %s', [
 				$key,
-				substr( $values->old, 0, 20 ),
-				substr( $values->new, 0, 20 )
+				substr( (string) $values->old, 0, 20 ),
+				substr( (string) $values->new, 0, 20 )
 			] );
 		}
 		$this->logMigration( $mail, 'Changed: '.implode( ', ', $changeList ) );
@@ -256,17 +258,31 @@ class Job_Mail_Migration extends Job_Abstract
 	}
 
 	/**
+	 *	Converts mail objects stored by CeusMedia/Mail v1, whose classes do not exist anymore.
+	 *	@param		Entity_Mail		$mail		Database row object with detected compression
+	 *	@return		bool
+	 *	@throws		ReflectionException
+	 */
+	private function _migrateLegacyObject( Entity_Mail $mail ): bool
+	{
+		if( empty( $mail->object ) )
+			return FALSE;
+		$serial	= Logic_Mail_Compressor::decompressString( $mail->object, $mail->compression );
+		if( !Logic_Mail_LegacyConverter::isLegacySerial( $serial ) )
+			return FALSE;
+		$mail->objectSerial	= $serial;
+		Logic_Mail_LegacyConverter::convert( $mail );
+		$this->logMigration( $mail, 'Converted mail object from CeusMedia/Mail v1 to v2' );
+		return TRUE;
+	}
+
+	/**
 	 *	@param		Entity_Mail		$mail		Database row object with populated mail object
 	 *	@return		bool
 	 */
 	private function _migrateMailClass( Entity_Mail $mail ): bool
 	{
-		$classMigrations	= [
-			'Mail_Auth_Password'		=> 'Mail_Auth_Local_Password',
-			'Mail_Auth_Register'		=> 'Mail_Auth_Local_Register',
-			'Mail_Shop_Order_Customer'	=> 'Mail_Shop_Customer_Ordered',
-			'Mail_Shop_Order_Manager'	=> 'Mail_Shop_Manager_Ordered',
-		];
+		$classMigrations	= Logic_Mail_LegacyConverter::CLASS_MIGRATIONS;
 
 		if( !array_key_exists( $mail->mailClass, $classMigrations ) )
 			return FALSE;

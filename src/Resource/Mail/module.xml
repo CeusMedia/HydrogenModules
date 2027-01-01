@@ -35,7 +35,7 @@ code>* * * * * cd /path/to/project && ./job.php Mail.Archive.clean --age=3M</cod
 
 ]]></description>
 	<category>Resource</category>
-	<version>1.2.6</version>
+	<version>1.2.8</version>
 	<log version="0.1">Initial prototype.</log>
 	<log version="0.2">Extended configuration by mandatory attributes.</log>
 	<log version="0.3">Added example mail class.</log>
@@ -123,6 +123,8 @@ code>* * * * * cd /path/to/project && ./job.php Mail.Archive.clean --age=3M</cod
 	<log version="1.2.4">Fix mail language side effect, escaping in user relations and attachment status filter.</log>
 	<log version="1.2.5">Send queued mails only in status NEW or RETRY, unless forced.</log>
 	<log version="1.2.6">Fix ignored mail status on migrating and regenerating mails.</log>
+	<log version="1.2.7">Find images and styles of mail templates in frontend, too.</log>
+	<log version="1.2.8">Convert mails stored by CeusMedia/Mail v1 on migrating mails.</log>
 	<company site="https://ceusmedia.de/">Ceus Media</company>
 	<author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
 	<license source="https://www.gnu.org/licenses/gpl-3.0.txt">GPL 3</license>
@@ -142,6 +144,7 @@ code>* * * * * cd /path/to/project && ./job.php Mail.Archive.clean --age=3M</cod
 		<class>Logic/Mail.php</class>
 		<class>Logic/Mail/Attacher.php</class>
 		<class>Logic/Mail/Compressor.php</class>
+		<class>Logic/Mail/LegacyConverter.php</class>
 		<class>Logic/Mail/Queue.php</class>
 		<class>Logic/Mail/Sender.php</class>
 		<class>Logic/Mail/Transporter.php</class>

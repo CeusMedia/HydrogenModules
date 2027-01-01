@@ -20,4 +20,11 @@ class Entity_Newsletter_Reader extends Entity
 
 	/** @var array<Entity_Newsletter_Group> $groups */
 	public array $groups					= [];
+
+	protected static array $autoTypeConvertFields	= [
+		'status',
+		'gender',
+		'tester',
+		'registeredAt',
+	];
 }
