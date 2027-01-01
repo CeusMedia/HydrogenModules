@@ -22,6 +22,11 @@ class Entity_IP_Lock_Filter extends Entity
 		'title',
 	];
 
+	protected static array $presetValues	= [
+		'status'		=> Model_IP_Lock_Filter::STATUS_DISABLED,
+		'lockStatus'	=> Model_IP_Lock_Filter::LOCK_STATUS_IMMEDIATE,
+	];
+
 	protected static array $autoTypeConvertFields	= [
 		'status',
 		'lockStatus',

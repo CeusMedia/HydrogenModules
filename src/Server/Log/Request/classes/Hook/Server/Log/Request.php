@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use CeusMedia\HydrogenFramework\Environment\Remote as RemoteEnvironment;
 use CeusMedia\HydrogenFramework\Environment\Resource\Module\Definition as ModuleDefinition;
 use CeusMedia\HydrogenFramework\Hook;
 
@@ -11,6 +12,9 @@ class Hook_Server_Log_Request extends Hook
 	 */
 	public function onEnvInit(): void
 	{
+		if( $this->env instanceof RemoteEnvironment )													//  internal access from another application
+			return;
+
 		/** @var ModuleDefinition $module */
 		$module	= $this->env->getModules()->get( 'Server_Log_Request' );
 		if( !$module->config['active']->value )
@@ -27,6 +31,9 @@ class Hook_Server_Log_Request extends Hook
 
 	public function onAfterAppSentResponse(): void
 	{
+		if( $this->env instanceof RemoteEnvironment )													//  internal access from another application
+			return;
+
 		/** @var ModuleDefinition $module */
 		$module	= $this->env->getModules()->get( 'Server_Log_Request' );
 		if( !$module->config['active']->value )
