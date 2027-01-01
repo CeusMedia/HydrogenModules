@@ -94,7 +94,13 @@ class Logic_ShopManager extends Logic
 	 */
 	public function getOrder( int|string $orderId, bool $extended = FALSE ): object
 	{
-		return $this->logicShop->getOrder( $orderId, $extended );
+		$order	= $this->logicShop->getOrder( $orderId );
+		if( !$extended )
+			return $order;
+		if( $order->userId || $order->customerId )
+			return $this->logicShop->getOrder( $orderId, TRUE );
+		$order->positions	= $this->logicShop->getOrderPositions( $orderId, TRUE );				//  aborted cart: no customer, shipping etc.
+		return $order;
 	}
 
 	public function getOrders( array $conditions = [], array $orders = [], array $limits = [] ): array

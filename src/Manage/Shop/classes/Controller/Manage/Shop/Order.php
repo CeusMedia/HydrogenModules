@@ -1,5 +1,7 @@
 <?php
 
+use CeusMedia\HydrogenFramework\Model;
+
 class Controller_Manage_Shop_Order extends Controller_Manage_Shop
 {
 	public function edit( $orderId ): void
@@ -48,16 +50,7 @@ class Controller_Manage_Shop_Order extends Controller_Manage_Shop
 			switch( $filterKey ){
 				case 'customer':
 					if( strlen( trim( $filterValue ) ) ){
-						$model		= new Model_Shop_Customer( $this->env );
-						$value		= '%'.str_replace( " ", "%", str_replace( ' ', '', $filterValue ) ).'%';
-						$find		= array( 'CONCAT(firstname, surname)' => $value );
-						/** @var array<Entity_Shop_Customer> $customers */
-						$customers	= $model->getAll( $find );
-						if( [] !== $customers ){
-							$conditions['userId']	= [];
-							foreach( $customers as $customer )
-								$conditions['userId'][]	= $customer->userId;
-						}
+						$conditions['orderId']	= $this->getOrderIdsByCustomerName( $filterValue ) ?: [0];
 					}
 					break;
 				case 'status':
@@ -75,7 +68,8 @@ class Controller_Manage_Shop_Order extends Controller_Manage_Shop
 		foreach( $orders as $nr => $order ){
 			$customerIds[]	= $order->userId;
 			$order->positions	= $this->logicShop->getOrderPositions( $order->orderId );
-			$order->customer	= $this->logicShop->getOrderCustomer( $order->orderId );
+			if( $order->userId || $order->customerId )										//  aborted carts have no customer
+				$order->customer	= $this->logicShop->getOrderCustomer( $order->orderId );
 		}
 //		$customers		= $this->modelCustomer->getAll( ['userId' => $customerIds] );
 		$this->addData( 'orders', $orders );
@@ -96,6 +90,44 @@ class Controller_Manage_Shop_Order extends Controller_Manage_Shop
 	{
 		$this->logicShop->setOrderStatus( $orderId, $status );
 		$this->restart( 'edit/'.$orderId, TRUE );
+	}
+
+	/**
+	 *	Finds orders by name of guest customer (stored in addresses) or user account.
+	 *	@param		string		$name
+	 *	@return		array<int|string>
+	 */
+	protected function getOrderIdsByCustomerName( string $name ): array
+	{
+		$modelOrder		= new Model_Shop_Order( $this->env );
+		$orderIds		= [];
+		$customerIds	= $this->getIdsByName( new Model_Address( $this->env ), 'relationId', $name, ['relationType' => 'customer'] );
+		if( [] !== $customerIds )
+			$orderIds	= $modelOrder->getAll( ['customerId' => $customerIds], [], [], ['orderId'] );
+		$userIds		= $this->getIdsByName( new Model_User( $this->env ), 'userId', $name );
+		if( [] !== $userIds )
+			$orderIds	= array_merge( $orderIds, $modelOrder->getAll( ['userId' => $userIds], [], [], ['orderId'] ) );
+		return array_values( array_unique( $orderIds ) );
+	}
+
+	/**
+	 *	Finds IDs of entries where each word of given name is part of firstname or surname.
+	 *	@param		Model		$model
+	 *	@param		string		$idColumn
+	 *	@param		string		$name
+	 *	@param		array		$conditions		Additional conditions
+	 *	@return		array<int|string>
+	 */
+	protected function getIdsByName( Model $model, string $idColumn, string $name, array $conditions = [] ): array
+	{
+		$ids	= NULL;
+		foreach( preg_split( '/\s+/', trim( $name ) ) as $word ){
+			$found	= [];
+			foreach( ['firstname', 'surname'] as $column )
+				$found	= array_merge( $found, $model->getAll( $conditions + [$column => '%'.$word.'%'], [], [], [$idColumn] ) );
+			$ids	= NULL === $ids ? $found : array_intersect( $ids, $found );
+		}
+		return array_values( array_unique( $ids ) );
 	}
 
 	protected function __onInit(): void

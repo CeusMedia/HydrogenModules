@@ -30,12 +30,15 @@ foreach( $ordersPerYear as $nr => $entry ){
 		(int) $entry->orders,
  		[
 			'v'	=> (float) $entry->turnover,
-			'f'	=> number_format( $entry->turnover, 0, ",", "." )." €"
+			'f'	=> number_format( (float) $entry->turnover, 0, ",", "." )." €"
 		]
 	];
 }
 
-$factor	= ( date( "L" ) ? 366 : 365)  / date( "z" );
+$latest	= [] !== $ordersPerYear ? end( $ordersPerYear ) : NULL;
+$factor	= 1;																						//  finished years are complete, no projection needed
+if( NULL !== $latest && date( "Y" ) === (string) $latest->year )
+	$factor	= ( date( "L" ) ? 366 : 365 ) / ( (int) date( "z" ) + 1 );								//  day of year starts with 0 on first of January
 
 
 $dataYearsTable["Summe"]	= [
@@ -52,10 +55,10 @@ $dataYearsTable["Summe"]	= [
 
 $dataYearsTable["Trend"]	= [
 	$w->labelTrend,
-	round( $dataYearsTable[$entry->year][1] * $factor ),
+	round( (int) ( $latest->orders ?? 0 ) * $factor ),
 	[
-		'v'	=> (float) $dataYearsTable[$entry->year][2]['v'] * $factor,
-		'f'	=> number_format( $dataYearsTable[$entry->year][2]['v'] * $factor, 0, ",", "." )." €"
+		'v'	=> (float) ( $latest->turnover ?? 0 ) * $factor,
+		'f'	=> number_format( (float) ( $latest->turnover ?? 0 ) * $factor, 0, ",", "." )." €"
 	]
 ];
 

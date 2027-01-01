@@ -73,8 +73,8 @@ class Controller_Manage_Shop_Shipping extends Controller
 		if( $this->request->get( 'fallback' ) )
 			$this->modelZone->edit( $zoneId, ['fallback' => 1] );
 		else{
-			foreach( $this->request->get( 'country' ) as $countryCode )
-			$this->modelCountry->add( [
+			foreach( $this->request->get( 'country' ) ?? [] as $countryCode )
+				$this->modelCountry->add( [
 				'zoneId'		=> $zoneId,
 				'countryCode'	=> $countryCode,
 			] );

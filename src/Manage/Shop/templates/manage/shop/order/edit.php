@@ -169,7 +169,7 @@ $panels[]	= '
 					<dt>'.$wEdit->labelCustomerId.'</dt><dd>'.$order->userId.'</dd>
 					<dt>'.$wEdit->labelDate.'</dt><dd>'.date( "d.m.Y", $order->createdAt ).' <small><em>'.date( "H:i:s", $order->createdAt ).'</em></small><dd>
 					<dt>'.$wEdit->labelPayment.'</dt><dd>'.$order->paymentMethod.'</dd>
-					<dt>'.$wEdit->labelStatus.'</dt><dd>'.$words['states'][$order->status].'<dd>
+					<dt>'.$wEdit->labelStatus.'</dt><dd>'.( $words['states'][$order->status] ?? $order->status ).'<dd>
 		<!--			<dt>Status</dt><dd><select name="status" id="input_status">'.$optStatus.'</select><dd>-->
 				</dl>
 				'.$buttons.'
