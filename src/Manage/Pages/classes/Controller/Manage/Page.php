@@ -57,6 +57,7 @@ class Controller_Manage_Page extends Controller
 				}
 			}
 			$data['fullpath']	= '';
+			$data['createdAt']	= time();
 			unset( $data['pageId'] );
 
 			$indices		= ['parentId' => $parentId, 'identifier' => $data['identifier']];
@@ -65,6 +66,7 @@ class Controller_Manage_Page extends Controller
 			else{
 				$pageId		= $this->model->add( $data );
 				$logic		= new Logic_Page( $this->env );
+				$logic->setApp( $this->appFocus );
 				$logic->updateFullpath( $pageId );
 				$this->env->getMessenger()->noteSuccess( $this->getWords( 'msg' )['successCreated'], $data['title'] );
 				$this->restart( 'edit/'.$pageId, TRUE );
@@ -74,7 +76,7 @@ class Controller_Manage_Page extends Controller
 		$data	= $this->request->getAll( 'page_', TRUE );
 		$page	= Entity_Page::fromArray( [
 			'pageId'		=> 0,
-			'parentId'		=> $parentId ?: (int) $data->get( 'parentId' ),
+			'parentId'		=> (int) ( $parentId ?: $data->get( 'parentId' ) ),
 			'type'			=> (int) $data->get( 'type', 0 ),
 			'status'		=> (int) $data->get( 'status', 0 ),
 			'scope'			=> (int) $data->get( 'scope', 0 ),
