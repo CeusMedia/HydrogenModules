@@ -82,8 +82,16 @@ class Hook_Auth extends Hook
 		}
 	}
 
+	/**
+	 *	Provides ACL class after having synchronized the session with the current state of the logged-in user.
+	 *	Synchronizing here is on purpose: if it fails, no ACL class is provided and the request is stopped.
+	 *	@access		public
+	 *	@return		bool
+	 *	@throws		ReflectionException
+	 */
 	public function onEnvInitAcl(): bool
 	{
+		$this->syncSessionWithUser();
 //		$this->payload['className']	= '\\CeusMedia\\HydrogenFramework\\Environment\\Resource\\Acl\\Database';
 		$this->payload['className']	= 'Resource_Acl_Authentication';
 		return TRUE;
@@ -131,5 +139,41 @@ class Hook_Auth extends Hook
 			return FALSE;
 		$controller	= (string) $this->env->getRequest()->get( '__controller' );
 		return 'auth' !== $controller && !str_starts_with( $controller, 'auth/' );
+	}
+
+	/**
+	 *	Applies changes of the logged-in user, made since login, to the current session.
+	 *	Logs out users which have been disabled, banned or removed.
+	 *	Updates role of user, since access control is using the role stored in session.
+	 *	Unconfirmed users are kept, since guests of shop are logged in with this status.
+	 *	Users of remote backends are ignored, since these are not stored in local database.
+	 *	@access		protected
+	 *	@return		void
+	 *	@throws		ReflectionException
+	 */
+	protected function syncSessionWithUser(): void
+	{
+		if( !$this->env->has( 'session' ) )														//  environment has no session support
+			return;
+		$session	= $this->env->getSession();
+		$userId		= (int) $session->get( Logic_Authentication::$sessionKeyAuthUserId );
+		if( 0 === $userId )																			//  no user is logged in
+			return;
+		$backend	= $session->get( Logic_Authentication::$sessionKeyAuthBackend ) ?: 'Local';
+		if( !in_array( $backend, ['Local', 'Oauth2'], TRUE ) )										//  user is not stored in local database
+			return;
+
+		$model		= new Model_User( $this->env );
+		/** @var ?Entity_User $user */
+		$user		= $model->getByIndex( 'userId', $userId );										//  read from database, not from cache
+		if( NULL !== $user && (int) $user->status >= Model_User::STATUS_UNCONFIRMED ){
+			if( (int) $session->get( Logic_Authentication::$sessionKeyAuthRoleId ) !== (int) $user->roleId )
+				$session->set( Logic_Authentication::$sessionKeyAuthRoleId, $user->roleId );
+			return;
+		}
+		$session->remove( Logic_Authentication::$sessionKeyAuthUserId );
+		$session->remove( Logic_Authentication::$sessionKeyAuthRoleId );
+		$session->remove( Logic_Authentication::$sessionKeyAuthStatus );
+		$this->env->getCaptain()->callHook( 'Auth', 'clearCurrentUser', $this );
 	}
 }
