@@ -74,10 +74,8 @@ class Model_Page_ByConfig
 
 		if( is_array( $data ) ){
 			$data['pageId']		= $pageId;
-			$data['parentId']	= (int) $data['parentId'] ?? 0;
-			$data['type']		= (int) $data['type'] ?? 0;
-			$data['status']		= (int) $data['status'] ?? 0;
-			$data['rank']		= (int) $data['rank'] ?? 0;
+			foreach( ['parentId', 'type', 'scope', 'status', 'rank'] as $key )
+				$data[$key]		= (int) ( $data[$key] ?? 0 );
 			$parentId	= $data['parentId'];
 			if( 0 !== $parentId && isset( $this->pages[$parentId] ) )
 				$data['identifier']	= $this->pages[$parentId]->identifier.'/'.$data['identifier'];
@@ -123,14 +121,14 @@ class Model_Page_ByConfig
 
 	/**
 	 *	@param		int|string		$pageId
-	 *	@param		Entity_Page			$data
+	 *	@param		Entity_Page|array	$data			Page entity or map of changed columns
 	 *	@param		bool			$stripTags		Flag: strip HTML tags from values, does nothing in this implementation, exists for compatibility with Model_Page
 	 *	@return		bool
 	 */
-	public function edit( int|string $pageId, Entity_Page $data, bool $stripTags = FALSE ): bool
+	public function edit( int|string $pageId, Entity_Page|array $data, bool $stripTags = FALSE ): bool
 	{
 		$pageId		= (int) $pageId;
-		$changes	= array_filter( $data->toArray(), function ( $value, $key ) use ( $pageId ){
+		$changes	= array_filter( is_array( $data ) ? $data : $data->toArray(), function ( $value, $key ) use ( $pageId ){
 			return $this->pages[$pageId]->$key != $value;
 		}, ARRAY_FILTER_USE_BOTH );
 		if( [] === $changes )
