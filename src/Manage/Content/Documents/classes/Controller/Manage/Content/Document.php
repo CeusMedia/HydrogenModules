@@ -20,7 +20,7 @@ class Controller_Manage_Content_Document extends Controller
 		if( $this->request->has( 'save' ) ){
 			$words		= (object) $this->getWords( 'msg' );
 			$upload		= $this->request->get( 'upload' );
-			$filename	= $this->request->get( 'filename' );
+			$filename	= basename( (string) $this->request->get( 'filename' ) );						//  security: no paths
 
 			if( $this->request->get( 'upload' ) ){
 				if( $filename )
@@ -29,6 +29,7 @@ class Controller_Manage_Content_Document extends Controller
 					$logicUpload	= new Logic_Upload( $this->env );
 					$logicUpload->setUpload( $upload );
 					$logicUpload->sanitizeFileName();
+					$logicUpload->checkIsNotExecutable( TRUE );
 					$logicUpload->checkSize( Logic_Upload::getMaxUploadSize() );
 					$logicUpload->checkVirus( !TRUE );
 					if( $logicUpload->getError() ){
@@ -37,7 +38,7 @@ class Controller_Manage_Content_Document extends Controller
 						$this->messenger->noteError( $helper->render() );
 					}
 					else{
-						if( $filename )
+						if( $filename && is_file( $this->docPath.$filename ) )
 							unlink( $this->docPath.$filename );
 						$filename	= $logicUpload->getFileName();
 						$logicUpload->saveTo( $this->docPath.$filename );
@@ -67,15 +68,20 @@ class Controller_Manage_Content_Document extends Controller
 
 	public function rename( $documentId )
 	{
-		$document	= $this->request->get( 'document' );
-		$name		= $this->request->get( 'name' );
-		$path		= $this->moduleConfig->get( 'path.documents' );
-		if( !file_exists( $path.$document ) ){
-			$words		= (object) $this->getWords( 'msg' );
+		if( !in_array( 'rename', $this->rights ) )
+			$this->restart( NULL, TRUE );
+		$words		= (object) $this->getWords( 'msg' );
+		$document	= basename( (string) $this->request->get( 'document' ) );								//  security: no paths
+		$name		= basename( str_replace( ' ', '_', trim( (string) $this->request->get( 'name' ) ) ) );	//  security: no paths
+		if( '' === $document || !is_file( $this->docPath.$document ) ){
 			$this->messenger->noteError( $words->errorDocumentNotFound );
 			$this->restart( NULL, TRUE );
 		}
-		rename( $path.$document, str_replace( " ", "_", $name ) );
+		if( '' === $name || Logic_Upload::isExecutableFileName( $name ) || file_exists( $this->docPath.$name ) ){
+			$this->messenger->noteError( $words->errorNameNotAllowed );
+			$this->restart( NULL, TRUE );
+		}
+		rename( $this->docPath.$document, $this->docPath.$name );
 		$this->restart( NULL, TRUE );
 	}
 
@@ -83,8 +89,8 @@ class Controller_Manage_Content_Document extends Controller
 	{
 		if( !in_array( 'remove', $this->rights ) )
 			$this->restart( NULL, TRUE );
-		$document	= base64_decode( $this->request->get( 'documentId' ) );
-		if( file_exists( $this->docPath.$document ) )
+		$document	= basename( base64_decode( (string) $this->request->get( 'documentId' ) ) );			//  security: no paths
+		if( '' !== $document && is_file( $this->docPath.$document ) )
 			unlink( $this->docPath.$document );
 		if( ( $page = $this->request->get( 'page' ) ) )
 			$this->restart( $page, TRUE );
