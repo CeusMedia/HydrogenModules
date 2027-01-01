@@ -5,7 +5,7 @@
 	<title>Manage: Content: Images</title>
 	<description>Basic management of available made images.</description>
 	<category>Management</category>
-	<version>0.5.2</version>
+	<version>0.5.3</version>
 	<log version="0.3.3">Use frontend resource.</log>
 	<log version="0.3.4">Updated TinyMCE link collection.</log>
 	<log version="0.3.5">Updated image viewer.</log>
@@ -40,6 +40,7 @@
 	<log version="0.5.0">Extract hooks to own class.</log>
 	<log version="0.5.1">Use role rights.</log>
 	<log version="0.5.2">Complete English locales and extract hard-coded texts to locales (de, en).</log>
+	<log version="0.5.3">Forbid executable files and paths outside of image folder on uploading, renaming and removing images.</log>
 	<company site="https://ceusmedia.de/">Ceus Media</company>
 	<author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
 	<license source="https://www.gnu.org/licenses/gpl-3.0.txt">GPL 3</license>
@@ -79,6 +80,7 @@
 	</files>
 	<relations>
 		<needs type="module">Resource_Frontend</needs>
+		<needs type="module">Resource_Upload</needs>
 		<needs type="module">UI_Helper_Input_File</needs>
 		<supports type="module">JS_TinyMCE</supports>
 	</relations>

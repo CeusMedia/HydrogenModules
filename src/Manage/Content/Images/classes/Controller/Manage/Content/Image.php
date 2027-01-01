@@ -49,6 +49,10 @@ class Controller_Manage_Content_Image extends Controller
 			if( !strlen( $name ) )
 				$this->messenger->noteError( $words->errorFolderNameMissing );
 			else{
+				if( !$this->isAllowedPath( $folder.$name ) ){
+					$this->messenger->noteError( $words->errorPathNotAllowed );
+					$this->restart( 'addFolder', TRUE );
+				}
 				$target		= $this->basePath.$folder.$name;
 				try{
 					FolderEditor::createFolder( $target, 0775 );
@@ -89,6 +93,12 @@ class Controller_Manage_Content_Image extends Controller
 					if( !in_array( $type, $types ) ){
 						$this->messenger->noteError( $words->errorTypeNotSupported, $type );
 					}
+					else if( !$this->isAllowedFileName( $file['name'] ) ){
+						$this->messenger->noteError( $words->errorFileNameNotAllowed, join( ', ', $this->extensions ) );
+					}
+					else if( !$this->isAllowedPath( $folder ) ){
+						$this->messenger->noteError( $words->errorPathNotAllowed );
+					}
 					else{
 						$target	= $this->basePath.$folder.$file['name'];
 						if( !@move_uploaded_file( $file['tmp_name'], $target ) ){
@@ -128,6 +138,14 @@ class Controller_Manage_Content_Image extends Controller
 			if( !strlen( $name ) )
 				$this->messenger->noteError( $words->errorFolderNameMissing );
 			else{
+				if( !$this->isAllowedPath( $folder.$name ) ){
+					$this->messenger->noteError( $words->errorPathNotAllowed );
+					$this->restart( 'editFolder', TRUE );
+				}
+				if( !is_dir( $source ) ){																//  security: folders, only
+					$this->messenger->noteError( $words->errorFolderNotExisting, $folderPath );
+					$this->restart( NULL, TRUE );
+				}
 				$target		= $this->basePath.$folder.$name;
 				if( $source == $target ){
 					$this->messenger->noteNotice( $words->noticeNoChanges );
@@ -165,7 +183,7 @@ class Controller_Manage_Content_Image extends Controller
 	{
 		$words		= (object) $this->getWords( 'msg' );
 
-		$imagePath	= base64_decode( $imageHash );
+		$imagePath	= $this->getImagePathFromHash( $imageHash );
 		if( !strlen( trim( $imagePath ) ) )
 			$this->restart( NULL, TRUE );
 //		if( substr( $imagePath, 0, strlen( $this->basePath ) ) == $this->basePath )
@@ -182,6 +200,14 @@ class Controller_Manage_Content_Image extends Controller
 			if( $imagePath === $folderPath.$fileName )
 				$this->messenger->noteNotice( $words->noticeNoChanges );
 			else{
+				if( !$this->isAllowedFileName( $fileName, $fileName === $imageName ) ){
+					$this->messenger->noteError( $words->errorFileNameNotAllowed, join( ', ', $this->extensions ) );
+					$this->restart( 'editImage/'.$imageHash, TRUE );
+				}
+				if( !$this->isAllowedPath( $folderPath ) ){
+					$this->messenger->noteError( $words->errorPathNotAllowed );
+					$this->restart( 'editImage/'.$imageHash, TRUE );
+				}
 				$pathSource	= $this->basePath.$imagePath;
 				$pathTarget	= $this->basePath.$folderPath.$fileName;
 				rename( $pathSource, $pathTarget );
@@ -238,7 +264,7 @@ class Controller_Manage_Content_Image extends Controller
 	{
 		$words		= (object) $this->getWords( 'msg' );
 
-		$imagePath	= base64_decode( $imageHash );
+		$imagePath	= $this->getImagePathFromHash( $imageHash );
 		if( !strlen( trim( $imagePath ) ) )
 			$this->restart( NULL, TRUE );
 //		if( substr( $imagePath, 0, strlen( $this->basePath ) ) == $this->basePath )
@@ -307,7 +333,7 @@ class Controller_Manage_Content_Image extends Controller
 	public function removeImage( string $imageHash ): void
 	{
 		$words		= (object) $this->getWords( 'msg' );
-		$imagePath	= base64_decode( $imageHash );
+		$imagePath	= $this->getImagePathFromHash( $imageHash );
 		$imageName	= basename( $imagePath );
 		$this->checkFile( $imagePath );
 		if( !@unlink( $this->basePath.$imagePath ) ){
@@ -329,7 +355,7 @@ class Controller_Manage_Content_Image extends Controller
 	 */
 	public function scale( string $imageHash ): void
 	{
-		$imagePath	= base64_decode( $imageHash );
+		$imagePath	= $this->getImagePathFromHash( $imageHash );
 		$this->checkFile( $imagePath );
 
 		$words		= (object) $this->getWords( 'msg' );
@@ -373,9 +399,9 @@ class Controller_Manage_Content_Image extends Controller
 	 */
 	public function view( string $imageHash, bool $embeddedInHtml = FALSE ): void
 	{
-		$imagePath	= base64_decode( $imageHash );
+		$imagePath	= $this->getImagePathFromHash( $imageHash );
 //		$imagePath	= $this->env->getRequest()->get( 'path' );
-		if( !file_exists( $this->basePath.$imagePath ) ){
+		if( '' === $imagePath || !file_exists( $this->basePath.$imagePath ) ){
 			HttpStatus::sendHeader( 404 );                                           //  send HTTP status code header
 			die( "Invalid request" );
 		}
@@ -462,7 +488,7 @@ class Controller_Manage_Content_Image extends Controller
 	 */
 	protected function checkFile( string $filePath ): void
 	{
-		if( !file_exists( $this->basePath.$filePath ) ){
+		if( '' === $filePath || !is_file( $this->basePath.$filePath ) ){
 			$words		= (object) $this->getWords( 'msg' );
 			$this->messenger->noteError( $words->errorImageNotExisting, $filePath );
 			$this->restart( '?path='.dirname( $filePath ), TRUE );
@@ -487,6 +513,43 @@ class Controller_Manage_Content_Image extends Controller
 	}
 
 	/**
+	 *	Returns decoded path of image or empty string if path is not allowed.
+	 *	@param		string		$imageHash
+	 *	@return		string
+	 */
+	protected function getImagePathFromHash( string $imageHash ): string
+	{
+		$imagePath	= base64_decode( $imageHash );
+		return $this->isAllowedPath( $imagePath ) ? $imagePath : '';
+	}
+
+	/**
+	 *	Indicates whether a file name is allowed for images.
+	 *	The extension must be configured as accepted and the file must not be executable by the web server.
+	 *	@param		string		$fileName
+	 *	@param		bool		$anyExtension		Flag: accept all not executable extensions, for files already existing
+	 *	@return		bool
+	 */
+	protected function isAllowedFileName( string $fileName, bool $anyExtension = FALSE ): bool
+	{
+		if( '' === $fileName || basename( $fileName ) !== $fileName || Logic_Upload::isExecutableFileName( $fileName ) )
+			return FALSE;
+		$extension	= strtolower( pathinfo( $fileName, PATHINFO_EXTENSION ) );
+		return $anyExtension || in_array( $extension, array_map( 'strtolower', $this->extensions ), TRUE );
+	}
+
+	/**
+	 *	Indicates whether a path stays within the folder of images.
+	 *	Does not resolve links, since folders and images can be linked.
+	 *	@param		string		$path
+	 *	@return		bool
+	 */
+	protected function isAllowedPath( string $path ): bool
+	{
+		return !str_contains( $path, "\0" ) && !in_array( '..', explode( '/', str_replace( '\\', '/', $path ) ), TRUE );
+	}
+
+	/**
 	 *	@param		string		$folderHash
 	 *	@return		string
 	 */
@@ -496,7 +559,7 @@ class Controller_Manage_Content_Image extends Controller
 		if( '' !== trim( $folderHash ) ){
 			/** @var string $path */
 			$path		= str_replace( "../", "", base64_decode( $folderHash ) );
-			if( file_exists( $this->basePath.$path ) ){
+			if( $this->isAllowedPath( $path ) && is_dir( $this->basePath.$path ) ){
 				$this->session->set( 'filter_manage_content_image_path', $path );
 				$this->imagePath = $path;
 				$this->addData( 'path', $path );
