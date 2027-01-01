@@ -158,8 +158,10 @@ All notable changes to this project are documented in this file.
 
 - Fixed: adding filters failed without given status
 
-### Server:Log:Request (0.2.8 → 0.2.9)
+### Server:Log:Request (0.2.8 → 0.2.10)
 
+- Security: passwords, tokens, cookies, session data and other sensitive values are masked before storing, session IDs are hashed. Names are configurable by `mask.keys`, `mask.headers` and `mask.session.except`. Entries stored before still contain these values and should be removed
+- Added: job `Server.Log.Request.clean` removes entries older than configured `retention` (default: 1 month) or given `--age`. It needs to be executed regularly
 - Fixed: hooks failed within remote environments, used by backends for previews and mails of the frontend
 
 ### Server:Measurement:InfluxDB (0.2.3 → 0.2.4)

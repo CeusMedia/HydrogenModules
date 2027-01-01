@@ -13,6 +13,7 @@ class Logic_Server_Log_Request extends SharedLogic
 {
 	protected Model_Log_Request $model;
 	protected ModuleDefinition $module;
+	protected Logic_Server_Log_Request_Masker $masker;
 	protected bool $isActive					= FALSE;
 	protected int|string|NULL $currentRequestId	= NULL;
 
@@ -113,6 +114,43 @@ class Logic_Server_Log_Request extends SharedLogic
 	}
 
 	/**
+	 *	Returns value of module configuration or default, if module has not been updated in app, yet.
+	 *	@param		string		$key
+	 *	@param		string		$default
+	 *	@return		string
+	 */
+	public function getConfigValue( string $key, string $default = '' ): string
+	{
+		if( !isset( $this->module->config[$key] ) )
+			return $default;
+		return (string) $this->module->config[$key]->value;
+	}
+
+	/**
+	 *	Removes logged requests older than given date from database, in steps to avoid long table locks.
+	 *	@param		DateTimeInterface	$threshold
+	 *	@param		int					$stepSize		Number of entries to remove at once
+	 *	@return		int					Number of removed entries
+	 */
+	public function removeOlderThan( DateTimeInterface $threshold, int $stepSize = 1000 ): int
+	{
+		$database	= $this->env->getDatabase();
+		$query		= sprintf(
+			'DELETE FROM `%s` WHERE `timestamp` < %s ORDER BY `timestamp` LIMIT %d',
+			$this->model->getName(),
+			$database->quote( $threshold->format( 'Y-m-d H:i:s.u' ) ),
+			max( 1, $stepSize )
+		);
+		$count	= 0;
+		do{
+			$removed	= (int) $database->exec( $query );
+			$count		+= $removed;
+		}
+		while( 0 !== $removed );
+		return $count;
+	}
+
+	/**
 	 *	Tries to import file log entries to database.
 	 *	@return		int
 	 */
@@ -174,7 +212,7 @@ class Logic_Server_Log_Request extends SharedLogic
 			'responseCode'		=> $status,
 			'responseTime'		=> $this->env->getRuntime()->get(),
 			'responseType'		=> $mimeType,
-			'responseContent'	=> $content,
+			'responseContent'	=> str_contains( $mimeType, 'json' ) ? $this->masker->maskContent( $content ) : $content,
 		];
 
 		switch( $this->module->config['saveTo']->value ){
@@ -197,9 +235,15 @@ class Logic_Server_Log_Request extends SharedLogic
 		$this->model	= new Model_Log_Request( $this->env );
 		$this->module	= $this->env->getModules()->get( 'Server_Log_Request' );
 		$this->isActive	= $this->module->config['active']->value;
+		$this->masker	= new Logic_Server_Log_Request_Masker(
+			$this->getConfigValue( 'mask.keys', Logic_Server_Log_Request_Masker::DEFAULT_KEYS ),
+			$this->getConfigValue( 'mask.headers', Logic_Server_Log_Request_Masker::DEFAULT_HEADERS ),
+			$this->getConfigValue( 'mask.session.except', Logic_Server_Log_Request_Masker::DEFAULT_SESSION )
+		);
 	}
 
 	/**
+	 *	Collects data of current request, having sensitive values masked.
 	 *	@return		Entity_Log_Request
 	 */
 	protected function collectData(): Entity_Log_Request
@@ -220,7 +264,7 @@ class Logic_Server_Log_Request extends SharedLogic
 				$sessionId	= $session->getSessionID();
 			$sessionData	= $session->getAll();
 			$method		= getenv( 'REQUEST_METHOD' );
-			$url		= substr( getenv( 'REQUEST_URI' ) ?: '', 0, 255 );
+			$url		= substr( $this->masker->maskUrl( getenv( 'REQUEST_URI' ) ?: '' ), 0, 255 );
 			if( $this->env->has( 'cookie' ) ){
 				/** @var HttpCookie $cookie */
 				$cookie		= $this->env->get( 'cookie' );
@@ -237,16 +281,16 @@ class Logic_Server_Log_Request extends SharedLogic
 
 		return Entity_Log_Request::fromArray( [
 			'ip'		=> $ip,
-			'sessionId'	=> $sessionId,
+			'sessionId'	=> $this->masker->maskSessionId( $sessionId ),
 			'method'	=> $method,
 			'url'		=> $url,
-			'request'	=> json_encode( $this->env->getRequest()->getAll() ),
-			'session'	=> json_encode( $sessionData ),
-			'cookie'	=> json_encode( $cookieData ),
-			'headers'	=> json_encode( $headers ),
-			'referer'	=> $_SERVER['HTTP_REFERER'] ?? '',
+			'request'	=> json_encode( $this->masker->maskArray( $this->env->getRequest()->getAll() ) ),
+			'session'	=> json_encode( NULL === $sessionData ? NULL : $this->masker->maskSession( $sessionData ) ),
+			'cookie'	=> json_encode( NULL === $cookieData ? NULL : $this->masker->maskAll( $cookieData ) ),
+			'headers'	=> json_encode( NULL === $headers ? NULL : $this->masker->maskHeaders( $headers ) ),
+			'referer'	=> $this->masker->maskUrl( $_SERVER['HTTP_REFERER'] ?? '' ),
 			'userAgent'	=> $_SERVER['HTTP_USER_AGENT'] ?? '',
-			'body'		=> file_get_contents( "php://input" ) ?: NULL,
+			'body'		=> $this->masker->maskContent( file_get_contents( "php://input" ) ?: NULL ),
 			'timestamp'	=> $date->format( 'Y-m-d H:i:s.u' ),
 		] );
 	}
