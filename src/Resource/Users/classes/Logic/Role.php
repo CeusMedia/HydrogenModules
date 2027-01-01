@@ -45,7 +45,7 @@ class Logic_Role extends SharedLogic
 
 	public function hasByTitle( string $title ): bool
 	{
-		return $this->model->getByIndex( 'title', $title );
+		return $this->model->hasByIndex( 'title', $title );
 	}
 
 	/**

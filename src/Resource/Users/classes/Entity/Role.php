@@ -10,8 +10,8 @@ class Entity_Role extends Entity
 	public int $register			= Model_Role::REGISTER_DENIED;
 	public string $title;
 	public ?string $description		= NULL;
-	public string $createdAt;
-	public ?string $modifiedAt		= NULL;
+	public int|string $createdAt;
+	public int|string|NULL $modifiedAt	= NULL;
 
 	/** @var Entity_User[] $users */
 	public array $users				= [];
