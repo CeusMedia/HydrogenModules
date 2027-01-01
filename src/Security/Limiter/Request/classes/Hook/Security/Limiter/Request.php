@@ -5,6 +5,7 @@ use CeusMedia\Common\ADT\Collection\Dictionary;
 use CeusMedia\Common\Env as CommonEnv;
 use CeusMedia\Common\Net\HTTP\Request as HttpRequest;
 use CeusMedia\Common\Net\HTTP\Response as HttpResponse;
+use CeusMedia\HydrogenFramework\Environment\Remote as RemoteEnvironment;
 use CeusMedia\HydrogenFramework\Hook;
 
 class Hook_Security_Limiter_Request extends Hook
@@ -15,6 +16,7 @@ class Hook_Security_Limiter_Request extends Hook
 
 	public function checkLimits(): void
 	{
+		if( $this->env instanceof RemoteEnvironment ) return;								//  bypass internal access from another application
 		if( CommonEnv::isCli() ) return;													//  bypass CLI requests
 		if( !$this->env->getModules()->has( 'Server_Log_Request' ) ) return;		//  no request logging module installed
 
