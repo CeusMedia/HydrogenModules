@@ -263,7 +263,7 @@ class Controller_Manage_Catalog_Bookstore_Article extends Controller_Manage_Cata
 	public function setCover( string $articleId ): void
 	{
 		$file		= $this->request->get( 'image' );
-		$name		= $this->request->get( 'name', '' );
+		$name		= $file['name'] ?? '';
 		$words		= (object) $this->getWords( 'upload' );
 		if( '' !== $name ){
 			$extensions	= $this->moduleConfig->get( 'article.image.extensions' );
@@ -326,15 +326,18 @@ class Controller_Manage_Catalog_Bookstore_Article extends Controller_Manage_Cata
 			switch( $filterKey ){
 				case 'author':
 					if( 0 !== strlen( trim( $filterValue ) ) ){
-						$filterValue	= str_replace( ' ', '', $filterValue );
-						$find			= ['CONCAT(firstname, lastname)' => '%'.str_replace( " ", "%", $filterValue ).'%'];
-						$authors		= $this->logic->getAuthors( $find );
-					if( $authors ){
+						$authors		= NULL;
+						foreach( preg_split( '/\s+/', trim( $filterValue ) ) as $word ){						//  each word must be part of firstname or lastname
+							$found		= $this->logic->getAuthors( ['firstname' => '%'.$word.'%'] )
+										+ $this->logic->getAuthors( ['lastname' => '%'.$word.'%'] );
+							$authors	= NULL === $authors ? $found : array_intersect_key( $authors, $found );
+						}
+						if( $authors ){
 							$articles	= $this->logic->getArticlesFromAuthors( $authors, TRUE );
-							$articleIds	= $articleIds ? array_intersect( $articleIds, $articles ) : $articles;
+							$articleIds	= $articleIds ? ( array_intersect( $articleIds, $articles ) ?: [0] ) : $articles;
 						}
 						else
-							$articleIds	= [];
+							$articleIds	= [0];														//  nothing found
 					}
 					break;
 				case 'tag':
@@ -345,10 +348,10 @@ class Controller_Manage_Catalog_Bookstore_Article extends Controller_Manage_Cata
 							$list	= [];
 							foreach( $tags as $tag )
 								$list[]	= $tag->articleId;
-							$articleIds	= $articleIds ? array_intersect( $articleIds, $list ) : $list;
+							$articleIds	= $articleIds ? ( array_intersect( $articleIds, $list ) ?: [0] ) : $list;
 						}
 						else
-							$articleIds	= [];
+							$articleIds	= [0];														//  nothing found
 					}
 					break;
 				case 'isn':

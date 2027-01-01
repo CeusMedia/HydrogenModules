@@ -53,7 +53,7 @@ class Logic_Catalog_BookstoreManager extends Logic
 	public function addArticle( array $data ): string
 	{
 		$data['createdAt']	= time();
-		$articleId	= $this->modelArticle->add( $data );
+		$articleId	= $this->modelArticle->add( $this->sanitizeArticlePrice( $data ) );
 		$this->clearCacheForArticle( $articleId );
 		return $articleId;
 	}
@@ -330,7 +330,7 @@ class Logic_Catalog_BookstoreManager extends Logic
 	{
 		$this->checkArticleId( $articleId, TRUE );
 //		$data['modifiedAt']	= time();
-		$this->modelArticle->edit( $articleId, $data );
+		$this->modelArticle->edit( $articleId, $this->sanitizeArticlePrice( $data ) );
 		$this->clearCacheForArticle( $articleId );
 	}
 
@@ -951,5 +951,18 @@ class Logic_Catalog_BookstoreManager extends Logic
 			$this->cache->set( $cacheKey, $this->countArticlesInCategories = $list );
 		}
 		$this->env->getRuntime()->reach( 'Logic_Catalog_Bookstore::init done' );
+	}
+
+	/**
+	 *	Prices are stored with decimal point, but may be entered with decimal comma.
+	 *	A stored comma would cut off the cents on calculation.
+	 */
+	protected function sanitizeArticlePrice( array $data ): array
+	{
+		if( is_string( $data['price'] ?? NULL ) ){
+			$price	= trim( $data['price'] );
+			$data['price']	= preg_match( '/^\d+,\d{1,2}$/', $price ) ? str_replace( ',', '.', $price ) : $price;
+		}
+		return $data;
 	}
 }
