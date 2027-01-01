@@ -410,8 +410,7 @@ class Controller_Catalog_Bookstore extends Controller
 				];
 				$conditions	= [
 					"a.articleId = c.articleId",
-//					"c.tag LIKE '%".$term."%'"
-					"c.tag LIKE '%".trim( $term )."%'"
+					"c.tag LIKE ".$database->quote( '%'.trim( $term ).'%' )
 				];
 				$query		= "SELECT DISTINCT(a.articleId) FROM ".join( ', ', $tables )." WHERE ".join( ' AND ', $conditions );
 				$results	= $database->query( $query );
@@ -427,7 +426,7 @@ class Controller_Catalog_Bookstore extends Controller
 				$conditions	= [
 					"a.articleId = ab.articleId",
 					"ab.authorId = b.authorId",
-					"CONCAT(a.title, a.subtitle, a.description, a.isn, b.firstname, b.lastname) LIKE '%".$term."%'"
+					"CONCAT(a.title, a.subtitle, a.description, a.isn, b.firstname, b.lastname) LIKE ".$database->quote( '%'.$term.'%' )
 				];
 				$query		= "SELECT DISTINCT(a.articleId) FROM ".join( ', ', $tables )." WHERE ".join( ' AND ', $conditions );
 				$results	= $database->query( $query );
@@ -457,12 +456,12 @@ class Controller_Catalog_Bookstore extends Controller
 					$conditions[]	= "a.cover IS NOT NULL";
 				if( $session->get( 'catalog_bookstore_search_categoryId' ) ){
 					$tables[]		= $prefix."catalog_bookstore_article_categories AS ac";
-					$conditions[]	= "ac.categoryId = ".$session->get( 'catalog_bookstore_search_categoryId' );
+					$conditions[]	= "ac.categoryId = ".(int) $session->get( 'catalog_bookstore_search_categoryId' );
 					$conditions[]	= "a.articleId = ac.articleId";
 				}
 				if( $session->get( 'catalog_bookstore_search_authorId' ) )
-					$conditions[]	= "b.authorId = ".$session->get( 'catalog_bookstore_search_authorId' );
-				$conditions[]	= "a.articleId IN (".join( ',', $articleIds ).")";
+					$conditions[]	= "b.authorId = ".(int) $session->get( 'catalog_bookstore_search_authorId' );
+				$conditions[]	= "a.articleId IN (".join( ',', array_map( 'intval', $articleIds ) ).")";
 
 				$query		= "SELECT DISTINCT(a.articleId) FROM ".join( ', ', $tables )." WHERE ".join( ' AND ', $conditions );
 				$results	= $database->query( $query );
