@@ -5,7 +5,7 @@
 	<title>Catalog</title>
 	<description/>
 	<category>Info</category>
-	<version>0.6.6</version>
+	<version>0.6.7</version>
 	<log version="0.4.6">Responsive Design for category index.</log>
 	<log version="0.4.7">Support for search engine module.</log>
 	<log version="0.4.8">Supporting article description for shop lists and mails.</log>
@@ -26,6 +26,7 @@
 	<log version="0.6.4">Add tags to search index.</log>
 	<log version="0.6.5">Extract hook.</log>
 	<log version="0.6.6">Extract hard-coded texts to locales and add English locales.</log>
+	<log version="0.6.7">Fix SQL injection in search.</log>
 	<company site="https://ceusmedia.de/">Ceus Media</company>
 	<author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
 	<files>
