@@ -14,10 +14,24 @@ All notable changes to this project are documented in this file.
 
 - Security: action `stats` is not public anymore, since it shows the message of the latest exception. Monitoring clients without login cannot use it anymore, users need the right on this action
 
+### Admin:Log:Requests (0.1.0) — New Module
+
+- Dashboard with number of requests, HTTP status codes, errors and response times for periods from 1 day up to 12 months, search and view of requests logged by Server:Log:Request (0.2.10)
+- Numbers are summed up by hour, contain no personal data and are kept longer than the logged requests (`statistics.months`, default: 25). Job `Admin.Log.Request.aggregate` should be executed regularly, to not lose numbers if the dashboard is not in use
+
 ### Admin:Mail (1.0.8 → 1.0.9)
 
 - Fixed: editor of mail templates did not support older, comma separated lists of images and styles
 - Fixed: export of mail templates without images or styles led to warnings
+
+### Admin:Routes (0.2.5 → 0.5.1)
+
+- Security: routes can be changed by own forms only, input is validated and output is escaped
+- Added: migration of routes from XML file to database. The XML file is kept
+- Added: filter, pagination, test of addresses and fields for HTTP methods and AJAX
+- Added: number of hits and latest hit of routes, to find routes not needed anymore
+- Fixed: comments, attributes and routes with equal source got lost on saving the XML file
+- Module needs Server:Router (0.4) and Resource:Frontend
 
 ### Base:User:Provision (0.2.2 → 0.2.3), Manage:Projects (0.7.7 → 0.7.8)
 
@@ -47,6 +61,19 @@ All notable changes to this project are documented in this file.
 - Fixed: showing a received newsletter in browser failed if an external style could not be loaded
 - Fixed: job `Newsletter.send` always failed, since queues were ordered by the unknown column `toBeSent`, so no newsletter has been sent
 
+### Info:Relocation (0.3.2 → 0.3.3)
+
+- Changed: redirects are temporary (302) by default, instead of permanent (308), since browsers store permanent redirects, so later changes had no effect and views were not counted. Status codes 302, 303 and 307 are configurable, too
+- Changed: table of relocations is kept on uninstalling the module
+- Security: only valid HTTP(S) addresses are used as target
+- Fixed: parallel requests could get lost on counting views
+- Fixed: shortcut route is added to the configured source of Server:Router (XML file or database) and its default pattern matches at the beginning of the path, only
+
+### JS:JQuery (3.7.1 → 3.8.0)
+
+- Added: jQuery 3.8.0 with jquery-migrate 3.6.0, now used by default
+- Fixed: jquery-migrate 1.4.1 is used for jQuery below version 3, since newer versions do not work with it
+
 ### Manage:Content:Documents (0.5.8 → 0.5.9)
 
 - Security: executable files (like PHP) and hidden files cannot be uploaded anymore, neither can documents be renamed this way
@@ -68,21 +95,54 @@ All notable changes to this project are documented in this file.
 - Fixed: removing a gallery failed
 - Fixed: galleries could not be edited if an image file is missing
 
+### Manage:Jobs (0.3.5 → 0.3.6)
+
+- Fixed: weekday got lost on editing weekly schedules
+- Fixed: removing schedules did nothing
+- Removed: view button in list of schedules, which had no target
+
+### Manage:My:Orders (0.2.1 → 0.2.2)
+
+- Fixed: buttons to change quantity and remove articles are not shown on finished orders
+
+### Manage:News (0.6.2 → 0.6.3)
+
+- Fixed: form to add news called a removed JavaScript and did not show given dates
+
 ### Manage:Pages (1.3.2 → 1.3.3)
 
 - Fixed: adding pages failed, since creation date was missing and full path was updated in the wrong app
 
-### Manage:Shop (0.5.1 → 0.5.3)
+### Manage:Relocation (0.3.5 → 0.3.6)
+
+- Security: relocations can be changed and removed by own forms only, output is escaped
+- Security: values in CSV export are escaped and cannot be executed as formula by spreadsheet applications
+- Added: title, address and status are validated, only HTTP(S) addresses are accepted
+- Fixed: shown service and shortcut addresses are those of the frontend
+- Fixed: filters could not be emptied
+- Module needs Info:Relocation
+
+### Manage:Shop (0.5.1 → 0.6)
 
 - Fixed: statistics failed on every first of January (division by zero) and without orders, trend of finished years was extrapolated
 - Fixed: filter by customer had no effect, now customer addresses and user accounts are searched
 - Fixed: last pages of order list could not be reached
 - Fixed: orders without customer (aborted carts) could not be opened
 - Fixed: adding a shipping zone without countries led to a warning
+- Security: orders, positions and shipping settings can be changed by own forms only. Orders can only be set to a status following the current one
+- Changed: reworked dashboard, order list and statistics. Charts are rendered without Google service
+- Added: orders can be found by order number and institution, too
+- Fixed: turnover did not contain orders of user accounts
+- Fixed: opening the statistics changed prices of orders stored without price
+- Fixed: sorting by modification, filter without selected status and handling of invalid order IDs
+- Fixed: articles removed from catalog are shown in orders, instead of being left out
+- Fixed: weights, prices and countries of shipping are validated, prices can be entered with decimal comma everywhere
+- Removed: classes existing in Resource:Shop and Resource:Shop:Shipping. Module UI:Map is not needed anymore
 
-### Manage:Shop:Specials (0.2.2 → 0.2.3)
+### Manage:Shop:Specials (0.2.2 → 0.2.4)
 
 - Fixed: adding specials failed, since style columns were not set
+- Added: specials can be removed
 
 ### Manage:Users (0.8.4 → 0.8.5)
 
@@ -120,6 +180,14 @@ All notable changes to this project are documented in this file.
 - Job `Mail.Archive.migrate` converts mails stored by CeusMedia/Mail v1, which could not be read anymore, use `--limit` to convert more than 1000 mails
 - Fixed: job `Mail.Archive.migrate` failed on mails with empty columns and changed mail templates in dry mode
 
+### Resource:Mail:Sent (0.1.1 → 0.1.2)
+
+- Added: mails stored by CeusMedia/Mail v1 can be transferred
+- Fixed: the IMAP folder is checked before transfer. If it is missing, no mail is transferred and the job ends regularly
+- Fixed: mails were not found if no mail class was given
+- Fixed: date of mails without sending time
+- Fixed: reading sent mails failed, since a wrong module name was used
+
 ### Resource:Newsletter (0.6.3 → 0.6.5)
 
 - Fixed: preview and web view of newsletters failed if an external style could not be loaded, now these are shown without it. Sending still fails in this case, to not send letters without styles
@@ -134,10 +202,16 @@ All notable changes to this project are documented in this file.
 
 - Fixed: UUID and creation time of stored shares have been replaced by new ones on reading. Since version 0.2.5, addresses and QR codes of new shares have been invalid. QR codes stored since then need to be created again
 
-### Resource:Shop (0.1.1 → 0.1.2)
+### Resource:Shop (0.1.1 → 0.1.3)
 
 - Fixed: orders of former versions, having a customer but no user, could not be opened
 - Fixed: orders with articles removed from catalog could not be opened, now a placeholder with the prices as ordered is used
+- Fixed: shipping costs were never charged, since a wrong module name was checked
+- Fixed: tax of shipping costs and payment fees was too high if tax is included in prices
+
+### Resource:Shop:Shipping (0.3.3 → 0.3.4)
+
+- Fixed: decimal weights and missing prices led to errors
 
 ### Resource:Upload (0.3.7 → 0.3.11)
 
@@ -168,13 +242,43 @@ All notable changes to this project are documented in this file.
 
 - Fixed: module could not be installed, since version 1 of `guzzlehttp/guzzle` was needed, now version 7 is used
 
+### Server:Router (0.2.7 → 0.4.1)
+
+- Security: visitors cannot inject a foreign host into redirects by regular expressions
+- Added: hits of routes are counted, if a database is available (`hits`, default: yes). Needs update of database
+- Added: entity `Entity_Route`, logic class `Logic_Server_Router` and source classes for XML file and database, shared with Admin:Routes and Info:Relocation
+- Fixed: redirects lost the query parameters and did not support external targets
+- Fixed: internal targets were not dispatched correctly, now these can have query parameters, too
+- Fixed: a route not matching by HTTP method or AJAX prevented later routes from being used
+- Fixed: invalid regular expressions are logged and skipped
+- Fixed: routes of the frontend, stored in database, were applied on its administration, too
+
 ### Server:System:Exception (0.3.9 → 0.3.10)
 
 - Fixed: the original exception has been hidden by a `TypeError` if the web server does not provide `REQUEST_SCHEME` or `HTTP_HOST`
 
-### Shop (0.9.8 → 0.9.9)
+### Shop (0.9.8 → 0.9.14)
 
 - Fixed: guests did not receive an order confirmation, since name and email address of the billing address were not stored
+- Fixed: shipping costs were missing in order, payment and mail, since a wrong module name was checked
+- Fixed: tax rows did not contain the tax of shipping costs and payment fees, total price was wrong if tax is not included in prices
+- Fixed: prices of order positions were stored as 0 on first save and adding articles to saved orders failed
+- Fixed: orders are updated on checkout, since address or cart can have been changed
+- Fixed: buttons to change quantity and remove articles were missing in cart and checkout
+- Fixed: headings were missing in mails
+- Added: own content at bottom of order mail for customers by locale files `mail/shop/customer/ordered.bottom.html` and `ordered.bottom.txt`
+
+### Shop:Payment:Bank (0.4.2 → 0.4.3)
+
+- Fixed: text of order mail showed the name of the bank instead of the order number
+
+### Shop:Payment:PayPal (0.5.6 → 0.5.7)
+
+- Fixed: requested amount differed from order: included tax was added again, shipping costs and payment fee were missing
+
+### Shop:Specials (0.2.2 → 0.2.3)
+
+- Fixed: specials were applied on pages of other catalogs and on pages of authors or categories having the same ID
 
 ### UI:Helper:Input:File (0.3.6 → 0.3.7)
 
