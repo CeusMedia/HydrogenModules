@@ -14,8 +14,6 @@ $w			= (object) $words['add'];
 
 $optStatus	= HtmlElements::Options( $words['states'], $news->status );
 
-$env->getPage()->js->addScriptOnReady( 'ModuleNewsEditor.init();' );
-
 $buttonAdd	= HtmlTag::create( 'a', $iconCancel.' '.$w->buttonCancel, [
 	'href'	=> './manage/news',
 	'class'	=> 'btn btn-small',
@@ -44,11 +42,11 @@ return '
 				</div>
 				<div class="span2">
 					<label for="input_startsAt">'.$w->labelStartsAt.'</label>
-					<input type="date" name="startsAt" id="input_startsAt" class="span12" value="'.( $news->startsAt ? date( 'd.m.Y', $news->startsAt ) : '' ).'"/>
+					<input type="date" name="startsAt" id="input_startsAt" class="span12" value="'.htmlentities( $news->startsAt ?? '', ENT_QUOTES, 'UTF-8' ).'"/>
 				</div>
 				<div class="span2">
 					<label for="input_endsAt">'.$w->labelEndsAt.'</label>
-					<input type="date" name="endsAt" id="input_endsAt" class="span12" value="'.( $news->endsAt ? date( 'd.m.Y', $news->endsAt ) : '' ).'"/>
+					<input type="date" name="endsAt" id="input_endsAt" class="span12" value="'.htmlentities( $news->endsAt ?? '', ENT_QUOTES, 'UTF-8' ).'"/>
 				</div>
 			</div>
 			<div class="row-fluid">

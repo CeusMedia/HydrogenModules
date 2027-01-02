@@ -5,7 +5,7 @@
 	<title>Manage: News</title>
 	<description></description>
 	<category>Management</category>
-	<version>0.6.2</version>
+	<version>0.6.3</version>
 	<log version="0.4.2">Add action to remove news.</log>
 	<log version="0.4.3">Updated JavaScript according to Hydrogen changes.</log>
 	<log version="0.4.4">Improved check for module JS:jQuery:UI.</log>
@@ -27,6 +27,7 @@
 	<log version="0.6.0">Migration to PHP 8.</log>
 	<log version="0.6.1">Add new status: outdated.</log>
 	<log version="0.6.2">Extract hard-coded texts to locales and add English locales.</log>
+	<log version="0.6.3">Fix call of removed JavaScript and preset dates in form to add news.</log>
 	<company site="https://ceusmedia.de/">Ceus Media</company>
 	<author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
 	<files>
