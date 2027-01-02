@@ -22,12 +22,13 @@ class Controller_Info_Relocation extends Controller
 	public function index( ?string $id = NULL ): void
 	{
 		$words		= (object) $this->getWords( 'index' );				//  load words
-		if( !trim( $id ) ){														//  no ID given
+		$id			= trim( $id ?? '' );
+		if( '' === $id ){														//  no ID given
 			$this->messenger->noteError( $words->errorIdMissing );				//  note error
 			$this->restart( 'fail/'.$id, TRUE );				//  redirect to fail page
 		}
-		$relocation	= $this->model->get( $id );									//  try to get relocation
-		if( !$relocation ){														//  no relocation found for ID
+		$relocation	= ctype_digit( $id ) ? $this->model->get( $id ) : NULL;		//  try to get relocation
+		if( !$relocation || !Model_Relocation::isValidUrl( $relocation->url ) ){	//  no relocation found for ID or target is not usable
 			$this->messenger->noteError( $words->errorIdInvalid );				//  note error
 			$this->restart( 'fail/'.$id, TRUE );				//  redirect to fail page
 		}
@@ -40,18 +41,11 @@ class Controller_Info_Relocation extends Controller
 			$this->restart( 'fail/'.$id, TRUE );				//  redirect to fail page
 		}
 
-		$referer	= getEnv( 'HTTP_REFERER' );							//  get request origin
-		$regex		= "/^".preg_quote( $this->env->url, '/' ).'/';		//  quote app base url as regular expression
-		if( !preg_match( $regex, $referer ) ){									//  request is from outside
-			$this->model->edit( $id, [											//  update relocation
-				'views'		=> $relocation->views + 1,							//  by use count
-				'usedAt'	=> time(),											//  and latest use time
-			] );
-			if( 1 === (int) $relocation->status )								//  status is "activated"
-				$this->model->edit( $id, ['status' => 2] );						//  set new status "used"
-		}
+		$referer	= (string) getEnv( 'HTTP_REFERER' );						//  get request origin
+		if( !str_starts_with( $referer, $this->env->url ) )						//  request is from outside
+			$this->model->countView( $id );										//  count view and note latest use time
 
-		$status		= $this->moduleConfig->get( 'status' );				//  get HTTP status for redirection
+		$status		= (int) $this->moduleConfig->get( 'status' );		//  get HTTP status for redirection
 		$this->relocate( $relocation->url, $status );							//  relocate to target
 	}
 
