@@ -1,13 +1,14 @@
 <?php
 
 use CeusMedia\Common\ADT\Collection\Dictionary;
-use CeusMedia\Common\Net\API\Google\Maps\Geocoder as GoogleMapsGeocoder;
 use CeusMedia\Common\Net\HTTP\Request as HttpRequest;
 use CeusMedia\HydrogenFramework\Controller;
 use CeusMedia\HydrogenFramework\Environment\Resource\Messenger as MessengerResource;
 
 class Controller_Manage_Shop extends Controller
 {
+	protected const SESSION_KEY_TOKEN	= 'manage_shop_token';
+
 	protected HttpRequest $request;
 	protected Dictionary $session;
 	protected MessengerResource $messenger;
@@ -15,58 +16,17 @@ class Controller_Manage_Shop extends Controller
 	/**	@var		Logic_ShopManager		$logicShop			Instance of shop logic */
 	protected Logic_ShopManager $logicShop;
 
-	/**	@var		Logic_ShopBridge		$logicBridge		Instance of shop bridge logic */
-	protected Logic_ShopBridge $logicBridge;
-
-
+	/**
+	 *	Dashboard: sums of orders, open orders and latest orders.
+	 *	@return		void
+	 */
 	public function index(): void
 	{
-		$orders			= ['orderId' => 'ASC'];
-
-		$ordersTotal	= $this->logicShop->getOrders( ['status' => '>= 2'], $orders );
-		$customerIds		= [];
-		foreach( $ordersTotal as $order )
-			$customerIds[]	= (int) $order->customerId;
-
-		$this->addData( 'ordersNotFinished', $this->logicShop->getOrders( ['status' => [2, 3, 4, 5]], $orders ) );
-		$this->addData( 'ordersNotPayed', $this->logicShop->getOrders( ['status' => '2'], $orders ) );
-		$this->addData( 'ordersNotDelivered', $this->logicShop->getOrders( ['status' => [3, 4]], $orders ) );
-		$this->addData( 'ordersTotal', $ordersTotal );
-
-		$customers	= [];
-		if( $customerIds )
-			$customers	= $this->logicShop->getCustomers( ['customerId' => $customerIds], ['customerId' => 'DESC'], [10] );
-
-		$markers	= [];
-		//  ALTER TABLE `shop_customers` ADD `longitude` FLOAT NULL AFTER `password`, ADD `latitude` FLOAT NULL AFTER `longitude`;
-/*		$geocoder	= new GoogleMapsGeocoder( "" );
-		$geocoder->setCachePath( 'cache/' );
-		$modelCustomer	= new Model_Shop_Customer( $this->env );
-		foreach( $customers as $customer ){
-			if( !$customer->longitude ){
-				try{
-					$tags		= $geocoder->getGeoTags( $customer->address.', '.$customer->city.', '.$customer->country );
-					$customer->longitude	= $tags['longitude'];
-					$customer->latitude		= $tags['latitude'];
-					$modelCustomer->edit( $customer->customerId, $tags );
-				}
-				catch( Exception $e ){}
-			}
-			if( $customer->longitude )
-				$markers[]	= ['lon' => $customer->longitude, 'lat' => $customer->latitude];
-		}
-*/
-		foreach( $customers as $customer )
-			$markers[]	= ['lon' => $customer->longitude, 'lat' => $customer->latitude];
-
-		$this->addData( 'markers', $markers );
-
-	}
-
-	public function setTab( $newsletterId, $tabKey ): void
-	{
-		$this->session->set( 'manage.shop.tab', $tabKey );
-#		$this->restart( './work/newsletter/edit/'.$newsletterId );
+		$latest		= $this->logicShop->getOrders( ['status' => Logic_ShopManager::STATUSES_COUNTING], ['orderId' => 'DESC'], [0, 5] );
+		foreach( $latest as $order )
+			$order->customer	= $this->getCustomerOfOrder( $order );
+		$this->addData( 'sums', $this->logicShop->getOrderSumsByStatus() );
+		$this->addData( 'latest', $latest );
 	}
 
 	protected function __onInit(): void
@@ -75,6 +35,48 @@ class Controller_Manage_Shop extends Controller
 		$this->session		= $this->env->getSession();
 		$this->messenger	= $this->env->getMessenger();
 		$this->logicShop	= new Logic_ShopManager( $this->env );
-		$this->logicBridge	= new Logic_ShopBridge( $this->env );
+		$this->addData( 'token', $this->getToken() );
+	}
+
+	/**
+	 *	Allows changes by own forms, only.
+	 *	@param		string|NULL		$uri		Where to go if request is invalid
+	 *	@return		void
+	 */
+	protected function checkPost( ?string $uri = NULL ): void
+	{
+		$token	= $this->request->getFromSource( 'token', 'POST' );
+		if( $this->request->getMethod()->isPost() && is_string( $token ) && hash_equals( $this->getToken(), $token ) )
+			return;
+		$this->messenger->noteError( $this->getWords( 'msg', 'manage/shop' )['errorToken'] );
+		$this->restart( $uri, TRUE );
+	}
+
+	/**
+	 *	Returns customer of order, if existing.
+	 *	Aborted carts have no customer and user accounts can have been removed.
+	 *	@param		object		$order
+	 *	@return		object|NULL
+	 */
+	protected function getCustomerOfOrder( object $order ): ?object
+	{
+		if( !$order->userId && !$order->customerId )
+			return NULL;
+		try{
+			return $this->logicShop->getOrderCustomer( $order );
+		}
+		catch( RuntimeException ){																	//  includes range exception
+			return NULL;
+		}
+	}
+
+	protected function getToken(): string
+	{
+		$token	= $this->session->get( self::SESSION_KEY_TOKEN );
+		if( !is_string( $token ) || '' === $token ){
+			$token	= bin2hex( random_bytes( 16 ) );
+			$this->session->set( self::SESSION_KEY_TOKEN, $token );
+		}
+		return $token;
 	}
 }

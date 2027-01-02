@@ -5,31 +5,17 @@ use CeusMedia\Common\UI\HTML\Elements as HtmlElements;
 use CeusMedia\Common\UI\HTML\Tag as HtmlTag;
 use CeusMedia\HydrogenFramework\Environment\Web as WebEnvironment;
 use CeusMedia\HydrogenFramework\View;
+use View_Manage_Shop as V;
 
 /** @var WebEnvironment $env */
 /** @var View $view */
 /** @var array<string,array<string|string>> $words */
 /** @var object[] $orders */
 /** @var int $pageNr */
+/** @var int $pages */
 /** @var int $total */
 
-$w		= (object) $words['index'];
-
-$statusIcons		= [
-	-6		=> 'remove',
-	-5		=> 'arrow-left',
-	-4		=> 'remove',
-	-3		=> 'remove',
-	-2		=> 'remove',
-	-1		=> 'remove',
-	0		=> 'star',
-	1		=> 'arrow-right',
-	2		=> 'arrow-right',
-	3		=> 'arrow-right',
-	4		=> 'arrow-right',
-	5		=> 'arrow-right',
-	6		=> 'ok',
-];
+$w			= (object) $words['index'];
 
 $colorMap	= [
 	Model_Shop_Order::STATUS_COMPLETED			=> 'success',
@@ -45,56 +31,48 @@ $colorMap	= [
 	Model_Shop_Order::STATUS_CANCELLED			=> 'error'
 ];
 
-$listOrders	= [];
-foreach( $orders as $order ){
-	$attributes		= ['href' => './manage/shop/order/edit/'.$order->orderId];
-	$iconStatus		= HtmlTag::create( 'i', "", ['class' => 'icon-'.$statusIcons[$order->status]] );
-	$link	= HtmlTag::create( 'a', "#".$order->orderId, $attributes );
-	$customer	= isset( $order->customer->addressDelivery ) ? $order->customer->addressDelivery->surname.', '.$order->customer->addressDelivery->firstname : "-";
-	$customer	= HtmlTag::create( 'div', $customer, ['class' => 'autocut'] );
-	$customer	= HtmlTag::create( 'a', $customer, $attributes );
-	$link		= HtmlTag::create( 'small', "#".$order->orderId, ['class' => 'muted'] );
-	$cellLink		= HtmlTag::create( 'td', $link );
-	$cellCustomer	= HtmlTag::create( 'td', $customer );
-	$cellStatus		= HtmlTag::create( 'td', '<small>'./*$iconStatus.' '.*/( $words['states'][$order->status] ?? $order->status ).'</small>' );
-	$cellCreated	= HtmlTag::create( 'td', '<small>'.( $order->createdAt ? date( 'd.m.Y', $order->createdAt ) : "-" ).'</small>' );
-	$cellModified	= HtmlTag::create( 'td', '<small>'.( $order->modifiedAt ? date( 'd.m.Y', $order->modifiedAt ) : '-' ).'</small>' );
-	$cells			= [$cellLink, $cellCustomer, $cellStatus, $cellCreated, $cellModified];
-	$attributes		= ['class' => $colorMap[$order->status] ?? 'info'];
-	$listOrders[]	= HtmlTag::create( 'tr', $cells, $attributes );
+$table	= HtmlTag::create( 'div', '<em>'.$w->noEntries.'</em>', ['class' => 'alert alert-info'] );
+if( $orders ){
+	$rows	= [];
+	foreach( $orders as $order ){
+		$link	= HtmlTag::create( 'a', V::escape( V::getCustomerName( $order->customer ) ?: '-' ), ['href' => './manage/shop/order/edit/'.$order->orderId] );
+		$rows[]	= HtmlTag::create( 'tr', [
+			HtmlTag::create( 'td', '<small class="muted">#'.$order->orderId.'</small>' ),
+			HtmlTag::create( 'td', $link, ['class' => 'autocut'] ),
+			HtmlTag::create( 'td', V::formatPrice( $order->priceTaxed ), ['class' => 'cell-order-price'] ),
+			HtmlTag::create( 'td', '<small>'.( $words['states'][$order->status] ?? $order->status ).'</small>' ),
+			HtmlTag::create( 'td', '<small>'.( $order->createdAt ? date( 'd.m.Y', $order->createdAt ) : '-' ).'</small>' ),
+			HtmlTag::create( 'td', '<small>'.( $order->modifiedAt ? date( 'd.m.Y', $order->modifiedAt ) : '-' ).'</small>' ),
+		], ['class' => $colorMap[$order->status] ?? 'info'] );
+	}
+	$colgroup	= HtmlElements::ColumnGroup( '9%', '', '14%', '22%', '13%', '13%' );
+	$thead		= HtmlTag::create( 'thead', HtmlTag::create( 'tr', [
+		HtmlTag::create( 'th', $w->columnId ),
+		HtmlTag::create( 'th', $w->columnCustomer ),
+		HtmlTag::create( 'th', $w->columnPrice, ['class' => 'cell-order-price'] ),
+		HtmlTag::create( 'th', $w->columnStatus ),
+		HtmlTag::create( 'th', $w->columnCreated ),
+		HtmlTag::create( 'th', $w->columnModified ),
+	] ) );
+	$tbody		= HtmlTag::create( 'tbody', $rows );
+	$table		= HtmlTag::create( 'table', $colgroup.$thead.$tbody, ['class' => 'table table-condensed table-hover table-striped table-fixed'] );
 }
-$tableRows		= join( $listOrders );
-$tableHeads		= HtmlElements::TableHeads( [
-	$w->columnId,
-	$w->columnCustomer,
-	$w->columnStatus,
-	$w->columnCreated,
-	$w->columnModified,
-] );
-$tableColumns	= HtmlElements::ColumnGroup( ['5%', '46%', '15%', '12%', '12%'] );
-$tableHead		= HtmlTag::create( 'thead', $tableHeads );
-$tableBody		= HtmlTag::create( 'tbody', $tableRows );
-$listOrders		= HtmlTag::create( 'table', $tableColumns.$tableHead.$tableBody, ['class' => 'table table-condensed table-hover table-striped'] );
 
-$pagination		= new PageControl( './manage/shop/order', $pageNr, ceil( $total / 15 ) );
-$tabs			= View_Manage_Shop::renderTabs( $env, 'order' );
+$pagination	= $pages > 1 ? ( new PageControl( './manage/shop/order/index', $pageNr, $pages ) )->render() : '';
+$footer		= $pagination ? '<div class="buttonbar shop-list-footer">'.$pagination.'</div>' : '';
 
-return '
-<div class="order-list-content">
-	'.$tabs.'
-<!--	<h3>'.$w->heading.'</h3>-->
-	<div class="row-fluid">
-		<div class="span3">
-			'.$view->loadTemplateFile( 'manage/shop/order/filter.php' ).'
-		</div>
-		<div class="span9">
-			<div class="content-panel">
-				<div class="content-panel-inner">
-					'.$listOrders.'
-					'.$pagination.'
-				</div>
+return V::renderTabs( $env, 'order' ).'
+<div class="row-fluid">
+	<div class="span3">
+		'.$view->loadTemplateFile( 'manage/shop/order/filter.php' ).'
+	</div>
+	<div class="span9">
+		<div class="content-panel content-panel-table">
+			<h3>'.$w->heading.' <small>('.number_format( $total, 0, ',', '.' ).')</small></h3>
+			<div class="content-panel-inner">
+				<div class="shop-list">'.$table.'</div>
+				'.$footer.'
 			</div>
 		</div>
 	</div>
-</div>
-';
+</div>';

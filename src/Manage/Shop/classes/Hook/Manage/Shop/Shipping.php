@@ -5,7 +5,9 @@ class Hook_Manage_Shop_Shipping extends Hook
 {
 	public function onRegisterTab(): void
 	{
-		$words	= (object) $this->env->getLanguage()->getWords( 'manage/shop' );			//  load words
-		$this->context->registerTab( 'shipping', $words->tabs['shipping'], 6 );					//  register report tab
+		if( !$this->env->getModules()->has( 'Resource_Shop_Shipping' ) || !$this->env->getAcl()->has( 'manage/shop/shipping', 'index' ) )
+			return;
+		$words	= $this->env->getLanguage()->getWords( 'manage/shop' );
+		$this->context->registerTab( 'shipping', $words['tabs']['shipping'], 6 );
 	}
 }

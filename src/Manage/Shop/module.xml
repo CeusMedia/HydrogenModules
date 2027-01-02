@@ -5,7 +5,7 @@
 	<title>Manage: Shop</title>
 	<description><![CDATA[Management for shop orders.]]></description>
 	<category>Management</category>
-	<version>0.5.3</version>
+	<version>0.6</version>
 	<log version="0.1.0">Initial prototype.</log>
 	<log version="0.2.0">Separation to Hydrogen module.</log>
 	<log version="0.2.1">Added shipping.</log>
@@ -36,6 +36,11 @@
 	<log version="0.5.1">Extract hard-coded texts to locales (de, en).</log>
 	<log version="0.5.2">Fix filter by customer, pagination and orders without customer.</log>
 	<log version="0.5.3">Fix statistics failing on first of January and trend of finished years.</log>
+	<log version="0.5.4">Count orders of user accounts in turnover and do not change orders by opening statistics, anymore.</log>
+	<log version="0.5.5">Fix sorting by modification and invalid order IDs and show removed articles.</log>
+	<log version="0.5.6">Allow changes of orders and shipping by own forms only and validate them.</log>
+	<log version="0.5.7">Remove classes existing in Resource:Shop and Resource:Shop:Shipping, unused map and dead code.</log>
+	<log version="0.6">Rework dashboard, order list and statistics and render charts without Google service.</log>
 	<company site="https://ceusmedia.de/">Ceus Media</company>
 	<author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
 	<license source="https://www.gnu.org/licenses/gpl-3.0.txt">GPL 3</license>
@@ -44,13 +49,11 @@
 		<class>Controller/Manage/Shop/Order.php</class>
 		<class>Controller/Manage/Shop/Report.php</class>
 		<class>Controller/Manage/Shop/Shipping.php</class>
-		<class>Entity/Shop/Customer.php</class>
 		<class>Hook/Manage/Shop.php</class>
 		<class>Hook/Manage/Shop/Order.php</class>
 		<class>Hook/Manage/Shop/Report.php</class>
 		<class>Hook/Manage/Shop/Shipping.php</class>
 		<class>Logic/ShopManager.php</class>
-		<class>Logic/Shop/Shipping.php</class>
 		<class>View/Manage/Shop.php</class>
 		<class>View/Manage/Shop/Order.php</class>
 		<class>View/Manage/Shop/Report.php</class>
@@ -82,7 +85,6 @@
 		<needs type="module">Resource_Users</needs>
 		<needs type="module">Resource_Shop</needs>
 		<needs type="module">UI_Navigation_Bootstrap_Tabs</needs>
-		<needs type="module">UI_Map</needs>
 		<supports type="module">Resource_Shop_Shipping</supports>
 	</relations>
 	<link xml:lang="de" path="manage/shop/order">Bestellungen</link>

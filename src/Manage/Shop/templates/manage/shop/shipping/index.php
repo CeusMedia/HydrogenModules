@@ -13,7 +13,6 @@ $panelGrades	= $view->loadTemplateFile( 'manage/shop/shipping/index.grades.php' 
 $tabs	= View_Manage_Shop::renderTabs( $env, 'shipping' );
 
 return $tabs.'
-<!--<h3>Versandkosten</h3>-->
 '.$panelPrices.'
 <div class="row-fluid">
 	<div class="span6">'.$panelZones.'</div>

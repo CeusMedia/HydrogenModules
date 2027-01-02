@@ -2,16 +2,20 @@
 use CeusMedia\Bootstrap\Modal\Dialog as BootstrapModalDialog;
 use CeusMedia\Bootstrap\Modal\Trigger as BootstrapModalTrigger;
 use CeusMedia\Common\UI\HTML\Tag as Html;
+use View_Manage_Shop as V;
 
 /** @var object $zones */
 /** @var object $grades */
 /** @var string[] $zoneCountries */
 /** @var array<string,string> $countryMap */
 /** @var array<string,array<string,string>> $words */
+/** @var string $token */
 
 $w	= (object) $words['zones'];
 
 $iconRemove	= Html::create( 'i', '', ['class' => 'fa fa-fw fa-remove'] );
+
+$hasFallback	= [] !== array_filter( $zones, static fn( object $zone ): bool => (bool) $zone->fallback );
 
 $heads	= [];
 $cols	= [];
@@ -21,12 +25,11 @@ foreach( $grades as $grade ){
 		'step'	=> '0.01',
 		'min'	=> 0,
 		'name'	=> 'price['.$grade->gradeId.']',
-		'id'	=> 'input_price_'.$grade->gradeId,
+		'id'	=> 'input_zone_price_'.$grade->gradeId,
 		'class'	=> 'span12',
 		'value'	=> number_format( 0, 2 ),
 	] );
-	$label		= Html::create( 'label', $input, ['class' => 'checkbox'] );
-	$heads[]	= Html::create( 'th', $grade->title, ['class' => 'cell-price'] );
+	$heads[]	= Html::create( 'th', V::escape( $grade->title ), ['class' => 'cell-price'] );
 	$cols[]		= Html::create( 'td', $input, ['class' => 'cell-price'] );
 }
 $thead		= Html::create( 'thead', Html::create( 'tr', $heads ) );
@@ -48,15 +51,17 @@ foreach( $countryMap as $countryCode => $countryLabel ){
 }
 $listCountries	= Html::create( 'ul', $listCountries, ['class' => 'unstyled'] );
 $modalBody	= Html::create( 'div', array(
+	Html::create( 'input', NULL, ['type' => 'hidden', 'name' => 'token', 'value' => $token] ),
 	Html::create( 'div', array(
 		Html::create( 'div', array(
-			Html::create( 'label', $w->labelTitle, ['class' => 'mandatory required'] ),
+			Html::create( 'label', $w->labelTitle, ['class' => 'mandatory required', 'for' => 'input_zone_title'] ),
 			Html::create( 'input', NULL, [
 				'type'		=> 'text',
 				'name'		=> 'title',
-				'id'		=> 'input_title',
+				'id'		=> 'input_zone_title',
 				'class'		=> 'span12',
 				'required'	=> 'required',
+				'maxlength'	=> 100,
 			] ),
 		), ['class' => 'span12'] ),
 	), ['class' => 'row-fluid'] ),
@@ -67,16 +72,17 @@ $modalBody	= Html::create( 'div', array(
 				Html::create( 'input', NULL, array(
 					'type'		=> 'checkbox',
 					'name'		=> 'fallback',
-					'id'		=> 'input_fallback',
+					'id'		=> 'input_zone_fallback',
 					'value'		=> '1',
 					'oninput'	=> 'ModuleManageShopShipping.toggleModalCountries()',
+					'disabled'	=> $hasFallback ? 'disabled' : NULL,
 				) ),
-				'&nbsp;'.$w->labelFallback
+				'&nbsp;'.( $hasFallback ? '<span class="muted">'.$w->labelFallback.'</span>' : $w->labelFallback )
 			) ), ['class' => 'checkbox'] ) ),
 			Html::create( 'div', $listCountries, array(
 				'id'	=> 'modal-countries',
 				'class'	=> '',
-				'style'	=> 'max-height: 120px; overflow: hidden; overflow-y: auto; padding: 0.5em; border: 1px solid gray; border: 1px solid rgba(127, 127, 127, 0.45); border-radius: 0.3em 0em 0em 0.3em',
+				'style'	=> 'max-height: 120px; overflow: hidden; overflow-y: auto; padding: 0.5em; border: 1px solid rgba(127, 127, 127, 0.45); border-radius: 0.3em 0em 0em 0.3em',
 			) ),
 		), ['class' => 'span12'] ),
 	), ['class' => 'row-fluid'] ),
@@ -100,33 +106,40 @@ $modalZone->setCloseButtonIconClass( 'fa fa-fw fa-arrow-left' );
 $modalZoneTrigger	= new BootstrapModalTrigger( 'modalAddZone' );
 $modalZoneTrigger->setLabel( $w->buttonAdd )->setIcon( 'fa fa-fw fa-plus' );
 $modalZoneTrigger->setAttributes( ['class' => 'btn btn-success'] );
-//$buttonAdd	= Html::create( 'a', $iconAdd.'&nbsp;neue Zone', ['href' => './manage/shop/shipping/addZone', 'class' => 'btn btn-success'] );
 $rows	= [];
 foreach( $zones as $zone ){
-	$buttonRemove	= Html::create( 'a', $iconRemove.'&nbsp;'.$w->buttonRemove, ['href' => './manage/shop/shipping/removeZone/'.$zone->zoneId, 'class' => 'btn btn-danger btn-small'] );
-	$buttonRemove	= Html::create( 'a', $iconRemove, ['href' => './manage/shop/shipping/removeZone/'.$zone->zoneId, 'class' => 'btn btn-inverse btn-mini'] );
+	$buttonRemove	= Html::create( 'button', $iconRemove, [
+		'type'			=> 'submit',
+		'formaction'	=> './manage/shop/shipping/removeZone/'.$zone->zoneId,
+		'class'			=> 'btn btn-inverse btn-mini',
+		'title'			=> $w->buttonRemove,
+		'onclick'		=> 'return confirm('.json_encode( $w->confirmRemove ).');',
+	] );
 	if( $zone->fallback )
 		$countries	= '*';
 	else{
 		$countries		= [];
 		foreach( $zone->countries as $countryCode )
-			$countries[]	= Html::create( 'abbr', $countryCode, ['title' => $countryMap[$countryCode]] );
+			$countries[]	= Html::create( 'abbr', $countryCode, ['title' => $countryMap[$countryCode] ?? NULL] );
 		$countries	= join( ', ', $countries );
 	}
 	$rows[]	= Html::create( 'tr', array(
-		Html::create( 'td', $zone->title ),
+		Html::create( 'td', V::escape( $zone->title ) ),
 		Html::create( 'td', $countries ),
 		Html::create( 'td', $buttonRemove, ['style' => 'text-align: right'] ),
 	) );
 }
-$thead	= Html::create( 'tr', [Html::create( 'th', $w->headTitle ), Html::create( 'th', $w->headCountries )] );
+$thead	= Html::create( 'tr', [Html::create( 'th', $w->headTitle ), Html::create( 'th', $w->headCountries ), Html::create( 'th', '' )] );
 $thead	= Html::create( 'thead', $thead );
 $tbody	= Html::create( 'tbody', $rows );
 $table	= Html::create( 'table', [$thead, $tbody], ['class' => 'table'] );
 $panelZones	= Html::create( 'div', array(
 	Html::create( 'h3', $w->heading ),
 	Html::create( 'div', array(
-		$table,
+		Html::create( 'form', [
+			Html::create( 'input', NULL, ['type' => 'hidden', 'name' => 'token', 'value' => $token] ),
+			$table,
+		], ['action' => './manage/shop/shipping', 'method' => 'POST'] ),
 		Html::create( 'div', $modalZoneTrigger, ['class' => 'buttonbar'] ),
 	), ['class' => 'content-panel-inner'] ),
 ), ['class' => 'content-panel'] );

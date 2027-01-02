@@ -1,11 +1,8 @@
 <?php
 
-use CeusMedia\Common\Net\HTTP\Request as HttpRequest;
-use CeusMedia\HydrogenFramework\Controller;
-
-class Controller_Manage_Shop_Shipping extends Controller
+class Controller_Manage_Shop_Shipping extends Controller_Manage_Shop
 {
-	protected HttpRequest $request;
+	protected const PRICE_MAX		= 9999.99;
 
 	/** @var		Model_Shop_Shipping_Grade		$modelGrade */
 	protected Model_Shop_Shipping_Grade $modelGrade;
@@ -21,136 +18,211 @@ class Controller_Manage_Shop_Shipping extends Controller
 
 	public function index(): void
 	{
-		$countryMap		= $this->getWords( 'countries', 'address' );
-		$grades			= $this->modelGrade->getAll( [], ['fallback' => 'ASC', 'weight' => 'ASC'] );
-		$prices			= $this->modelPrice->getAll( [], ['zoneId' => 'ASC', 'gradeId' => 'ASC'] );
-
-		$priceMatrix	= [];
-		foreach( $prices as $price ){
-			if( !isset( $priceMatrix[$price->zoneId] ) )
-				$priceMatrix[$price->zoneId]	= [];
-			$priceMatrix[$price->zoneId][$price->gradeId]	= $price->price;
-		}
-
 		$zones			= $this->modelZone->getAll( [], ['fallback' => 'ASC', 'zoneId' => 'ASC'] );
 		foreach( $zones as $zone )
 			$zone->countries	= $this->modelCountry->getAllByIndex( 'zoneId', $zone->zoneId, [], [], ['countryCode'] );
 
-		$zoneCountries	= $this->modelCountry->getAll( [], [], [], ['countryCode'] );
-
 		$this->addData( 'zones', $zones );
-		$this->addData( 'grades', $grades );
-		$this->addData( 'prices', $prices );
-		$this->addData( 'priceMatrix', $priceMatrix );
-		$this->addData( 'zoneCountries', $zoneCountries );
-		$this->addData( 'countryMap', $countryMap );
+		$this->addData( 'grades', $this->modelGrade->getAll( [], ['fallback' => 'ASC', 'weight' => 'ASC'] ) );
+		$this->addData( 'priceMatrix', $this->getPriceMatrix() );
+		$this->addData( 'zoneCountries', $this->modelCountry->getAll( [], [], [], ['countryCode'] ) );
+		$this->addData( 'countryMap', $this->getWords( 'countries', 'address' ) );
 	}
 
 	public function addGrade(): void
 	{
-		$data		= ['title' => $this->request->get( 'title' )];
-		if( $this->request->get( 'fallback' ) )
-			$data['fallback']	= 1;
-		else
-			$data['weight']		= $this->request->get( 'weight' );
-		$gradeId	= $this->modelGrade->add( $data );
+		$this->checkPost();
+		$words		= (object) $this->getWords( 'msg' );
+		$title		= $this->getTitleFromRequest();
+		$fallback	= (bool) $this->request->get( 'fallback' );
+		$weight		= $this->request->get( 'weight' );
+		$weight		= is_string( $weight ) && ctype_digit( trim( $weight ) ) ? (int) $weight : 0;
+		$prices		= $this->getPricesFromRequest();
+		$errors		= [];
+		if( '' === $title )
+			$errors[]	= $words->errorTitle;
+		if( $fallback && $this->modelGrade->count( ['fallback' => 1] ) )
+			$errors[]	= $words->errorGradeFallback;
+		if( !$fallback && ( $weight < 1 || $weight > 4294967295 ) )
+			$errors[]	= $words->errorWeight;
+		else if( !$fallback && $this->modelGrade->count( ['fallback' => 0, 'weight' => $weight] ) )
+			$errors[]	= $words->errorWeightExists;
+		if( NULL === $prices )
+			$errors[]	= $words->errorPrice;
+		$this->restartOnErrors( $errors );
 
-		foreach( $this->request->get( 'price' ) as $zoneId => $price )
-			$this->modelPrice->add( [
-				'gradeId'	=> $gradeId,
-				'zoneId'	=> $zoneId,
-				'price'		=> $price,
-			] );
-
+		$gradeId	= $this->modelGrade->add( [
+			'title'		=> $title,
+			'weight'	=> $fallback ? 0 : $weight,
+			'fallback'	=> (int) $fallback,
+		] );
+		foreach( $this->modelZone->getAll() as $zone )
+			$this->setPrice( $zone->zoneId, $gradeId, $prices[$zone->zoneId] ?? .0 );
+		$this->messenger->noteSuccess( $words->successGradeAdded, $this->escape( $title ) );
 		$this->restart( NULL, TRUE );
 	}
 
 	public function addZone(): void
 	{
-		$zoneId	= $this->modelZone->add( array(
-			'title'	=> $this->request->get( 'title' ),
-		) );
-		if( $this->request->get( 'fallback' ) )
-			$this->modelZone->edit( $zoneId, ['fallback' => 1] );
-		else{
-			foreach( $this->request->get( 'country' ) ?? [] as $countryCode )
-				$this->modelCountry->add( [
-				'zoneId'		=> $zoneId,
-				'countryCode'	=> $countryCode,
-			] );
-		}
+		$this->checkPost();
+		$words		= (object) $this->getWords( 'msg' );
+		$title		= $this->getTitleFromRequest();
+		$fallback	= (bool) $this->request->get( 'fallback' );
+		$prices		= $this->getPricesFromRequest();
+		$used		= $this->modelCountry->getAll( [], [], [], ['countryCode'] );
+		$available	= array_diff( array_keys( $this->getWords( 'countries', 'address' ) ), $used );
+		$countries	= array_filter( (array) $this->request->get( 'country' ), 'is_string' );
+		$countries	= array_intersect( $available, $countries );
+		$errors		= [];
+		if( '' === $title )
+			$errors[]	= $words->errorTitle;
+		if( $fallback && $this->modelZone->count( ['fallback' => 1] ) )
+			$errors[]	= $words->errorZoneFallback;
+		if( !$fallback && [] === $countries )
+			$errors[]	= $words->errorCountries;
+		if( NULL === $prices )
+			$errors[]	= $words->errorPrice;
+		$this->restartOnErrors( $errors );
 
-		foreach( $this->request->get( 'price' ) as $gradeId => $price )
-			$this->modelPrice->add( [
-				'gradeId'	=> $gradeId,
-				'zoneId'	=> $zoneId,
-				'price'		=> $price,
-			] );
-
+		$zoneId	= $this->modelZone->add( ['title' => $title, 'fallback' => (int) $fallback] );
+		if( !$fallback )
+			foreach( $countries as $countryCode )
+				$this->modelCountry->add( ['zoneId' => $zoneId, 'countryCode' => $countryCode] );
+		foreach( $this->modelGrade->getAll() as $grade )
+			$this->setPrice( $zoneId, $grade->gradeId, $prices[$grade->gradeId] ?? .0 );
+		$this->messenger->noteSuccess( $words->successZoneAdded, $this->escape( $title ) );
 		$this->restart( NULL, TRUE );
 	}
 
 	public function setPrices(): void
 	{
+		$this->checkPost();
+		$words	= (object) $this->getWords( 'msg' );
+		$input	= (array) $this->request->get( 'price' );
+		$matrix	= $this->getPriceMatrix();
 		$grades	= $this->modelGrade->getAll();
-		$zones	= $this->modelZone->getAll();
-		$prices	= $this->request->get( 'price' );
-
-		$priceMatrix	= [];
-		foreach( $this->modelPrice->getAll() as $price ){
-			if( !isset( $priceMatrix[$price->zoneId] ) )
-				$priceMatrix[$price->zoneId]	= [];
-			$priceMatrix[$price->zoneId][$price->gradeId]	= $price->price;
-		}
-
-		foreach( $grades as $grade ){
-			foreach( $zones as $zone ){
-				$indices	= [
-					'gradeId'	=> $grade->gradeId,
-					'zoneId'	=> $zone->zoneId,
-				];
-				if( isset( $prices[$zone->zoneId][$grade->gradeId] ) ){
-					$price	= $prices[$zone->zoneId][$grade->gradeId];
-					$price	= str_replace( ',', '.', $price );
-					if( !isset( $priceMatrix[$zone->zoneId][$grade->gradeId] ) ){
-						$this->modelPrice->add( array_merge( $indices, [
-							'price'	=> $price,
-						] ) );
-					}
-					else{
-						if( $priceMatrix[$zone->zoneId][$grade->gradeId] != $price ){
-							$this->modelPrice->editByIndices( $indices, [
-								'price'	=> $price,
-							] );
-						}
-					}
-				}
+		$prices	= [];
+		foreach( $this->modelZone->getAll() as $zone ){
+			foreach( $grades as $grade ){
+				$value	= $input[$zone->zoneId][$grade->gradeId] ?? NULL;
+				if( NULL === $value )
+					continue;
+				$price	= $this->parsePrice( $value );
+				if( NULL === $price )
+					$this->restartOnErrors( [$words->errorPrice] );
+				if( !isset( $matrix[$zone->zoneId][$grade->gradeId] ) || (float) $matrix[$zone->zoneId][$grade->gradeId] !== $price )
+					$prices[]	= [$zone->zoneId, $grade->gradeId, $price];
 			}
 		}
+		foreach( $prices as $price )
+			$this->setPrice( ...$price );
+		$this->messenger->noteSuccess( $words->successPrices );
 		$this->restart( NULL, TRUE );
 	}
 
 	public function removeGrade( string $gradeId ): void
 	{
+		$this->checkPost();
+		$words	= (object) $this->getWords( 'msg' );
+		$grade	= ctype_digit( $gradeId ) ? $this->modelGrade->get( $gradeId ) : NULL;
+		if( !$grade )
+			$this->restartOnErrors( [$words->errorGradeInvalid] );
 		$this->modelPrice->removeByIndex( 'gradeId', $gradeId );
 		$this->modelGrade->remove( $gradeId );
+		$this->messenger->noteSuccess( $words->successGradeRemoved, $this->escape( $grade->title ) );
 		$this->restart( NULL, TRUE );
 	}
 
 	public function removeZone( string $zoneId ): void
 	{
+		$this->checkPost();
+		$words	= (object) $this->getWords( 'msg' );
+		$zone	= ctype_digit( $zoneId ) ? $this->modelZone->get( $zoneId ) : NULL;
+		if( !$zone )
+			$this->restartOnErrors( [$words->errorZoneInvalid] );
 		$this->modelPrice->removeByIndex( 'zoneId', $zoneId );
 		$this->modelCountry->removeByIndex( 'zoneId', $zoneId );
 		$this->modelZone->remove( $zoneId );
+		$this->messenger->noteSuccess( $words->successZoneRemoved, $this->escape( $zone->title ) );
 		$this->restart( NULL, TRUE );
 	}
 
 	protected function __onInit(): void
 	{
-		$this->request		= $this->env->getRequest();
+		parent::__onInit();
+		if( !$this->env->getModules()->has( 'Resource_Shop_Shipping' ) ){
+			$this->messenger->noteError( $this->getWords( 'msg' )['errorModuleMissing'] );
+			$this->restart( 'manage/shop' );
+		}
 		$this->modelGrade	= new Model_Shop_Shipping_Grade( $this->env );
 		$this->modelZone	= new Model_Shop_Shipping_Zone( $this->env );
 		$this->modelPrice	= new Model_Shop_Shipping_Price( $this->env );
 		$this->modelCountry	= new Model_Shop_Shipping_Country( $this->env );
+	}
+
+	protected function escape( string $text ): string
+	{
+		return htmlentities( $text, ENT_QUOTES, 'UTF-8' );
+	}
+
+	/**
+	 *	@return		array<int|string,array<int|string,float|string>>		Map of zone IDs, grade IDs and prices
+	 */
+	protected function getPriceMatrix(): array
+	{
+		$matrix	= [];
+		foreach( $this->modelPrice->getAll() as $price )
+			$matrix[$price->zoneId][$price->gradeId]	= $price->price;
+		return $matrix;
+	}
+
+	/**
+	 *	Returns prices of new zone or grade.
+	 *	@return		array<int|string,float>|NULL		NULL if at least one price is invalid
+	 */
+	protected function getPricesFromRequest(): ?array
+	{
+		$prices	= array_map( [$this, 'parsePrice'], (array) $this->request->get( 'price' ) );
+		return in_array( NULL, $prices, TRUE ) ? NULL : $prices;
+	}
+
+	protected function getTitleFromRequest(): string
+	{
+		$title	= $this->request->get( 'title' );
+		return is_string( $title ) ? mb_substr( trim( strip_tags( $title ) ), 0, 100, 'UTF-8' ) : '';
+	}
+
+	/**
+	 *	Reads price having comma or point as decimal separator. Empty input means no costs.
+	 *	@param		mixed		$value
+	 *	@return		float|NULL				NULL if invalid
+	 */
+	protected function parsePrice( mixed $value ): ?float
+	{
+		if( !is_string( $value ) )
+			return NULL;
+		$value	= str_replace( ',', '.', trim( $value ) );
+		if( '' === $value )
+			return .0;
+		if( 1 !== preg_match( '/^[0-9]*\.?[0-9]+$/', $value ) || (float) $value > self::PRICE_MAX )
+			return NULL;
+		return round( (float) $value, 2 );
+	}
+
+	protected function restartOnErrors( array $errors ): void
+	{
+		foreach( $errors as $error )
+			$this->messenger->noteError( $error );
+		if( [] !== $errors )
+			$this->restart( NULL, TRUE );
+	}
+
+	protected function setPrice( int|string $zoneId, int|string $gradeId, float $price ): void
+	{
+		$indices	= ['zoneId' => $zoneId, 'gradeId' => $gradeId];
+		if( $this->modelPrice->getByIndices( $indices ) )
+			$this->modelPrice->editByIndices( $indices, ['price' => $price] );
+		else
+			$this->modelPrice->add( $indices + ['price' => $price] );
 	}
 }

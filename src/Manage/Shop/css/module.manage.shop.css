@@ -20,3 +20,91 @@ table td.cell-price input::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
 	}
+.shop-list {
+	overflow-x: auto;
+	}
+.shop-list table {
+	min-width: 560px;
+	}
+.shop-years table {
+	min-width: 0;
+	}
+.shop-list-footer .pagination {
+	margin: 0;
+	text-align: right;
+	}
+.cell-order-price,
+.cell-position-quantity {
+	white-space: nowrap;
+	}
+.table th.cell-order-price,
+.table td.cell-order-price,
+.table th.cell-position-quantity,
+.table td.cell-position-quantity {
+	text-align: right;
+	padding-right: 0.8em;
+	}
+.table td.cell-position-quantity {
+	font-weight: bold;
+	}
+.shop-facts dt {
+	width: 100px;
+	}
+.shop-facts dd {
+	margin-left: 120px;
+	overflow-wrap: anywhere;
+	}
+.shop-status .btn {
+	margin-bottom: 4px;
+	}
+.shop-chart {
+	margin: 0 0 20px 0;
+	}
+.shop-chart figcaption strong {
+	display: block;
+	}
+.shop-chart figcaption span {
+	font-size: 0.85em;
+	margin-right: 1.5em;
+	}
+.shop-chart figcaption i {
+	display: inline-block;
+	width: 12px;
+	height: 10px;
+	background: #257de0;
+	border-radius: 2px;
+	}
+.shop-chart figcaption i.chart-key-line {
+	width: 16px;
+	height: 2px;
+	vertical-align: middle;
+	background: #f47230;
+	}
+.shop-chart svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	}
+.shop-chart text {
+	font-size: 12px;
+	fill: #666;
+	}
+.shop-chart .chart-grid {
+	stroke: #e5e5e5;
+	stroke-width: 1;
+	}
+.shop-chart .chart-bar {
+	fill: #257de0;
+	}
+.shop-chart .chart-target {
+	fill: transparent;
+	}
+.shop-chart .chart-item:hover .chart-target {
+	fill: rgba(127, 127, 127, 0.12);
+	}
+.shop-chart .chart-line {
+	fill: none;
+	stroke: #f47230;
+	stroke-width: 2;
+	pointer-events: none;
+	}

@@ -1,30 +1,29 @@
 <?php
 use CeusMedia\Common\UI\HTML\Tag as HtmlTag;
+use View_Manage_Shop as V;
 
 /** @var object $zones */
 /** @var object $grades */
 /** @var array<int|string,array<int|string,float|int|string>> $priceMatrix */
 /** @var array<string,array<string,string>> $words */
+/** @var string $token */
 
 $w	= (object) $words['prices'];
 
 $iconSave	= HtmlTag::create( 'i', '', ['class' => 'fa fa-fw fa-check'] );
-$iconAdd	= HtmlTag::create( 'i', '', ['class' => 'fa fa-fw fa-plus'] );
-$iconRemove	= HtmlTag::create( 'i', '', ['class' => 'fa fa-fw fa-remove'] );
 
 /*  --  PANEL: PRICES  --  */
 $panelPrices	= '';
-if( $zones || $grades ){
+if( $zones && $grades ){
 	$rows	= [];
 	$thead	= [HtmlTag::create( 'th', $w->headZonesGrades )];
 	foreach( $grades as $grade )
-		$thead[]	= HtmlTag::create( 'th', $grade->title, ['class' => 'cell-price'] );
+		$thead[]	= HtmlTag::create( 'th', V::escape( $grade->title ), ['class' => 'cell-price'] );
 	$thead	= HtmlTag::create( 'thead', HtmlTag::create( 'tr', $thead ) );
 	foreach( $zones as $zone ){
-		$row	= [HtmlTag::create( 'th', $zone->title )];
+		$row	= [HtmlTag::create( 'th', V::escape( $zone->title ) )];
 		foreach( $grades as $grade ){
-			$price	= $priceMatrix[$zone->zoneId][$grade->gradeId];
-		//	$price	= number_format( $price, 2, ',', '.' );
+			$price	= number_format( (float) ( $priceMatrix[$zone->zoneId][$grade->gradeId] ?? 0 ), 2, '.', '' );
 			$input	= HtmlTag::create( 'input', NULL, [
 				'type'	=> 'number',
 				'step'	=> '0.01',
@@ -34,7 +33,7 @@ if( $zones || $grades ){
 				'class'	=> 'span6',
 				'value'	=> $price,
 				'style'	=> 'text-align: right;',
-			] )/*.'&nbsp;€'*/;
+			] );
 			$row[]	= HtmlTag::create( 'td', $input, ['class' => 'cell-price'] );
 		}
 		$rows[]	= HtmlTag::create( 'tr', $row );
@@ -45,6 +44,7 @@ if( $zones || $grades ){
 		HtmlTag::create( 'h3', $w->heading ),
 		HtmlTag::create( 'div', array(
 			HtmlTag::create( 'form', array(
+				HtmlTag::create( 'input', NULL, ['type' => 'hidden', 'name' => 'token', 'value' => $token] ),
 				$table,
 				HtmlTag::create( 'div', array(
 					HtmlTag::create( 'button', $iconSave.'&nbsp;'.$w->buttonSave, [

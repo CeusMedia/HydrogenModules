@@ -1,280 +1,165 @@
 <?php
 
-use CeusMedia\Bootstrap\Button\Link as LinkButton;
-use CeusMedia\Bootstrap\Button\Toolbar as ButtonToolbar;
-use CeusMedia\Bootstrap\Button\Group as ButtonGroup;
 use CeusMedia\Common\UI\HTML\Elements as HtmlElements;
 use CeusMedia\Common\UI\HTML\Tag as HtmlTag;
 use CeusMedia\HydrogenFramework\Environment\Web as WebEnvironment;
-use CeusMedia\HydrogenFramework\View;
+use View_Manage_Shop as V;
 
 /** @var WebEnvironment $env */
-/** @var View_Manage_Shop_Order $view */
 /** @var array<string,array<string|string>> $words */
 /** @var object $order */
+/** @var array<int|string,object> $bridges */
+/** @var array<int|string> $removed */
+/** @var int[] $nextStatuses */
+/** @var string $token */
 
-$baseUrl	= './manage/shop/order/setStatus/'.$order->orderId.'/';
-$buttons	= [new LinkButton( './manage/shop/order', '', 'btn-small', 'arrow-left' )];
+$w				= (object) $words['edit'];
+$wStates		= (object) $words['edit-states'];
+$wPositions		= (object) $words['positions'];
+$labelsCustomer	= $env->getLanguage()->getWords( 'manage/shop' )['customer'];
+$inputToken		= HtmlTag::create( 'input', NULL, ['type' => 'hidden', 'name' => 'token', 'value' => $token] );
 
-$wStates	= (object) $words['edit-states'];
-$wEdit		= (object) $words['edit'];
-
-$states	= [
-	(object) [
-		'enabled'	=> TRUE,
-		'from'		=> [-5, -4, 3],
-		'to'		=> -6,
-		'label'		=> $wStates->refunded,
-		'class'		=> 'btn-danger',
-		'icon'		=> 'remove',
-	],
-	(object) [
-		'enabled'	=> TRUE,
-		'from'		=> [4, 5, 6],
-		'to'		=> -5,
-		'label'		=> $wStates->complained,
-		'class'		=> 'btn-warning',
-		'icon'		=> 'arrow-left',
-	],
-	(object) [
-		'enabled'	=> FALSE,
-		'from'		=> [3],
-		'to'		=> -4,
-		'label'		=> $wStates->notDelivered,
-		'class'		=> 'btn-danger',
-		'icon'		=> 'remove',
-	],
-	(object) [
-		'enabled'	=> TRUE,
-		'from'		=> [2],
-		'to'		=> -3,
-		'label'		=> $wStates->notPayed,
-		'class'		=> 'btn-danger',
-		'icon'		=> 'remove',
-	],
-	(object) [
-		'enabled'	=> TRUE,
-		'from'		=> [2],
-		'to'		=> -2,
-		'label'		=> $wStates->cancelled,
-		'class'		=> 'btn-danger',
-		'icon'		=> 'remove',
-	],
-	(object) [
-		'enabled'	=> FALSE,
-		'from'		=> [0],
-		'to'		=> -1,
-		'label'		=> $wStates->aborted,
-		'class'		=> 'btn-danger',
-		'icon'		=> 'remove',
-	],
-	(object) [
-		'enabled'	=> FALSE,
-		'from'		=> [2],
-		'to'		=> 1,
-		'label'		=> $wStates->notPayed,
-		'class'		=> 'btn-danger',
-		'icon'		=> 'remove',
-	],
-	(object) [
-		'enabled'	=> FALSE,
-		'from'		=> [ -6, -2],
-		'to'		=> 2,
-		'label'		=> $wStates->ordered,
-		'class'		=> 'btn-warning',
-		'icon'		=> 'arrow-right',
-	],
-	(object) [
-		'enabled'	=> TRUE,
-		'from'		=> [-3, 2],
-		'to'		=> 3,
-		'label'		=> $wStates->payed,
-		'class'		=> 'btn-warning',
-		'icon'		=> 'arrow-right',
-	],
-	(object) [
-		'enabled'	=> FALSE,
-		'from'		=> [-4, 3],
-		'to'		=> 4,
-		'label'		=> $wStates->partlyDelivered,
-		'class'		=> 'btn-warning',
-		'icon'		=> 'arrow-right',
-	],
-	(object) [
-		'enabled'	=> TRUE,
-		'from'		=> [3, 4],
-		'to'		=> 5,
-		'label'		=> $wStates->delivered,
-		'class'		=> 'btn-warning',
-		'icon'		=> 'arrow-right',
-	],
-	(object) [
-		'enabled'	=> TRUE,
-		'from'		=> [5],
-		'to'		=> 6,
-		'label'		=> $wStates->completed,
-		'class'		=> 'btn-success',
-		'icon'		=> 'ok',
-	],
+/*  --  PANEL: ORDER  --  */
+$statusButtons	= [
+	Model_Shop_Order::STATUS_PAYED			=> [$wStates->payed, 'btn-warning', 'arrow-right'],
+	Model_Shop_Order::STATUS_DELIVERED		=> [$wStates->delivered, 'btn-warning', 'arrow-right'],
+	Model_Shop_Order::STATUS_COMPLETED		=> [$wStates->completed, 'btn-success', 'ok'],
+	Model_Shop_Order::STATUS_COMPLAINED		=> [$wStates->complained, 'btn-warning', 'arrow-left'],
+	Model_Shop_Order::STATUS_NOT_PAYED		=> [$wStates->notPayed, 'btn-danger', 'remove'],
+	Model_Shop_Order::STATUS_REVERSED		=> [$wStates->cancelled, 'btn-danger', 'remove'],
+	Model_Shop_Order::STATUS_REFUNDED		=> [$wStates->refunded, 'btn-danger', 'remove'],
 ];
-
-foreach( $states as $status ){
-	if( $status->enabled ){
-		if( in_array( $order->status, $status->from ) ){
-			$buttons[]	= new LinkButton(
-				$baseUrl.$status->to,
-				$status->label,
-				'btn-small '.$status->class,
-				$status->icon
-			);
-		}
-	}
+$buttons	= [];
+foreach( $statusButtons as $status => [$label, $class, $icon] ){
+	if( !in_array( $status, $nextStatuses, TRUE ) )
+		continue;
+	$isFinal	= in_array( $status, [Model_Shop_Order::STATUS_REVERSED, Model_Shop_Order::STATUS_REFUNDED], TRUE );
+	$buttons[]	= HtmlTag::create( 'button', '<i class="icon-'.$icon.' icon-white"></i> '.$label, [
+		'type'		=> 'submit',
+		'name'		=> 'status',
+		'value'		=> (string) $status,
+		'class'		=> 'btn btn-small '.$class,
+		'onclick'	=> $isFinal ? 'return confirm('.json_encode( $w->confirmFinal ).');' : NULL,
+	] );
 }
 $buttons[]	= HtmlTag::create( 'a', '<i class="icon-question-sign icon-white"></i>', [
 	'class'		=> 'btn btn-info btn-small fancybox-auto',
 	'href'		=> $env->getConfig()->get( 'path.images' ).'states.png',
 	'target'	=> '_blank',
+	'title'		=> $w->titleStates,
 ] );
 
-$buttons	= new ButtonToolbar( [new ButtonGroup( $buttons )] );
+$facts	= [
+	$w->labelOrderId	=> $order->orderId,
+	$w->labelCustomerId	=> $order->userId ?: ( $order->customerId ?: '-' ),
+	$w->labelDate		=> date( 'd.m.Y', $order->createdAt ).' <small><em>'.date( 'H:i:s', $order->createdAt ).'</em></small>',
+	$w->labelPayment	=> V::escape( $order->paymentMethod ?: '-' ),
+	$w->labelNet		=> V::formatPrice( $order->price ),
+	$w->labelGross		=> V::formatPrice( $order->priceTaxed ),
+	$w->labelStatus		=> $words['states'][$order->status] ?? $order->status,
+];
+$listFacts	= [];
+foreach( $facts as $label => $value )
+	$listFacts[]	= '<dt>'.$label.'</dt><dd>'.$value.'</dd>';
 
+$panels	= ['
+	<div class="span4">
+		<div class="content-panel">
+			<h4>'.$w->heading.'</h4>
+			<div class="content-panel-inner">
+				<dl class="dl-horizontal shop-facts">'.join( $listFacts ).'</dl>
+				<form action="./manage/shop/order/setStatus/'.$order->orderId.'" method="post" class="shop-status">
+					'.$inputToken.'
+					'.join( ' ', $buttons ).'
+				</form>
+			</div>
+		</div>
+	</div>'];
 
-function renderDataList( array $keys, object $labels, object $data ): string
-{
+/*  --  PANELS: ADDRESSES  --  */
+$addresses	= [
+	$w->headingDelivery	=> $order->customer->addressDelivery ?? NULL,
+	$w->headingBilling	=> $order->customer->addressBilling ?? NULL,
+];
+foreach( array_filter( $addresses ) as $heading => $address ){
 	$list	= [];
-	foreach( $keys as $key ){
-		if( isset( $data->$key ) && '' !== trim( $data->$key ?? '' ) ){
-			$list[]	= HtmlTag::create( 'dt', $labels->$key );
-			$list[]	= HtmlTag::create( 'dd', $data->$key );
+	foreach( ['institution', 'firstname', 'surname', 'country', 'region', 'city', 'postcode', 'street', 'email', 'phone'] as $key )
+		if( '' !== trim( (string) ( $address->$key ?? '' ) ) )
+			$list[]	= '<dt>'.$labelsCustomer[$key].'</dt><dd>'.V::escape( $address->$key ).'</dd>';
+	$panels[]	= '
+	<div class="span4">
+		<div class="content-panel">
+			<h4>'.$heading.'</h4>
+			<div class="content-panel-inner">
+				<dl class="dl-horizontal shop-facts">'.join( $list ).'</dl>
+			</div>
+		</div>
+	</div>';
+}
+
+/*  --  PANEL: POSITIONS  --  */
+$tablePositions	= '<p><em class="muted">'.$wPositions->noEntries.'</em></p>';
+if( $order->positions ){
+	$isOrdered	= $order->status >= Model_Shop_Order::STATUS_AUTHENTICATED;
+	$rows		= [];
+	foreach( $order->positions as $position ){
+		$bridge	= $bridges[$position->bridgeId];
+		$title	= V::escape( $position->article->title );
+		if( in_array( $position->positionId, $removed ) )
+			$title	.= ' <span class="label">'.$wPositions->labelRemoved.'</span>';
+		else if( $bridge->backendUriPath ){
+			$url	= str_contains( $bridge->backendUriPath, '%s' )
+				? sprintf( $bridge->backendUriPath, (string) $position->articleId )
+				: $bridge->backendUriPath.'edit/'.$position->articleId;
+			$title	= HtmlTag::create( 'a', $title, ['href' => './'.$url] );
 		}
+		$buttons	= [];
+		foreach( [
+			Model_Shop_Order_Position::STATUS_ORDERED	=> [$wPositions->buttonOrdered, 'btn-warning', 'arrow-right'],
+			Model_Shop_Order_Position::STATUS_DELIVERED	=> [$wPositions->buttonDelivered, 'btn-success', 'ok'],
+		] as $status => [$label, $class, $icon] )
+			$buttons[]	= HtmlTag::create( 'button', '<i class="icon-'.$icon.' icon-white"></i> '.$label, [
+				'type'			=> 'submit',
+				'name'			=> 'status',
+				'value'			=> (string) $status,
+				'formaction'	=> './manage/shop/order/setPositionStatus/'.$position->positionId,
+				'class'			=> 'btn btn-small '.$class,
+				'disabled'		=> !$isOrdered || $position->status >= $status ? 'disabled' : NULL,
+			] );
+		$rows[]		= HtmlTag::create( 'tr', [
+			HtmlTag::create( 'td', $position->quantity, ['class' => 'cell-position-quantity'] ),
+			HtmlTag::create( 'td', $title ),
+			HtmlTag::create( 'td', $position->priceTaxed > 0 ? V::formatPrice( $position->priceTaxed ) : '-', ['class' => 'cell-order-price'] ),
+			HtmlTag::create( 'td', '<small>'.V::escape( $bridge->title ).'</small>' ),
+			HtmlTag::create( 'td', HtmlTag::create( 'div', $buttons, ['class' => 'btn-group'] ) ),
+		], ['class' => [
+			Model_Shop_Order_Position::STATUS_ORDERED	=> 'warning',
+			Model_Shop_Order_Position::STATUS_DELIVERED	=> 'success',
+		][$position->status] ?? 'error'] );
 	}
-	if( $list )
-		return HtmlTag::create( 'dl', $list, ['class' => 'dl-horizontal'] );
-	return '';
+	$colgroup	= HtmlElements::ColumnGroup( '60', '', '110', '180', '210' );
+	$thead		= HtmlTag::create( 'thead', HtmlTag::create( 'tr', [
+		HtmlTag::create( 'th', $wPositions->headQuantity, ['class' => 'cell-position-quantity'] ),
+		HtmlTag::create( 'th', $wPositions->headArticle ),
+		HtmlTag::create( 'th', $wPositions->headPrice, ['class' => 'cell-order-price'] ),
+		HtmlTag::create( 'th', $wPositions->headBridge ),
+		HtmlTag::create( 'th', $wPositions->headStatus ),
+	] ) );
+	$table		= HtmlTag::create( 'table', $colgroup.$thead.HtmlTag::create( 'tbody', $rows ), ['class' => 'table table-condensed table-hover table-striped'] );
+	$tablePositions	= '<form action="./manage/shop/order/edit/'.$order->orderId.'" method="post">'.$inputToken.$table.'</form>';
 }
 
-$optStatus	= $words['states'];
-$optStatus	= HtmlElements::Options( $optStatus, (string) $order->status );
-
-$labelsCustomer	= (object) $env->getLanguage()->getWords( 'manage/shop' )['customer'];
-$keysCustomer	= ['institution', 'firstname', 'surname', 'country', 'region', 'city', 'postcode', 'street', 'email', 'phone'];
-$panels	= [];
-$panels[]	= '
-	<div class="span4">
-		<div class="content-panel">
-			<h4>'.$wEdit->heading.'</h4>
-			<div class="content-panel-inner">
-				<dl class="dl-horizontal">
-					<dt>'.$wEdit->labelOrderId.'</dt><dd>'.$order->orderId.'</dd>
-					<dt>'.$wEdit->labelCustomerId.'</dt><dd>'.$order->userId.'</dd>
-					<dt>'.$wEdit->labelDate.'</dt><dd>'.date( "d.m.Y", $order->createdAt ).' <small><em>'.date( "H:i:s", $order->createdAt ).'</em></small><dd>
-					<dt>'.$wEdit->labelPayment.'</dt><dd>'.$order->paymentMethod.'</dd>
-					<dt>'.$wEdit->labelStatus.'</dt><dd>'.( $words['states'][$order->status] ?? $order->status ).'<dd>
-		<!--			<dt>Status</dt><dd><select name="status" id="input_status">'.$optStatus.'</select><dd>-->
-				</dl>
-				'.$buttons.'
-			</div>
-		</div>
-	</div>';
-if( $order->customer )
-	$panels[]	= '
-	<div class="span4">
-		<div class="content-panel">
-			<h4>'.$wEdit->headingDelivery.'</h4>
-			<div class="content-panel-inner">
-				'.renderDataList( $keysCustomer, $labelsCustomer, $order->customer->addressDelivery ).'
-			</div>
-		</div>
-	</div>';
-if( $order->customer && $order->customer->addressBilling )
-	$panels[]	= '
-	<div class="span4">
-		<div class="content-panel">
-			<h4>'.$wEdit->headingBilling.'</h4>
-			<div class="content-panel-inner">
-				'.renderDataList( $keysCustomer, $labelsCustomer, $order->customer->addressBilling ).'
-			</div>
-		</div>
-	</div>';
-
-$w		= (object) $words['positions'];
-$rows	= [];
-foreach( $order->positions as $position ){
-	$url	= './'.$position->bridge->data->backendUriPath.'edit/'.$position->articleId;
-	if( substr_count( $position->bridge->data->backendUriPath, "%s" ) )
-		$url	= './'.sprintf( $position->bridge->data->backendUriPath, (string)$position->articleId );
-	$link	= HtmlTag::create( 'a', $position->article->title, ['href' => $url] );
-
-	$cellBridge		= HtmlTag::create( 'td', $position->bridge->data->title, ['class' => 'cell-position-bridge'] );
-	$cellTitle		= HtmlTag::create( 'td', $link, ['class' => 'cell-position-title'] );
-	$cellQuantity	= HtmlTag::create( 'td', $position->quantity, ['class' => 'cell-position-quantity'] );
-	$cellStatus		= HtmlTag::create( 'td', new ButtonGroup( [
-		new LinkButton(
-			'./manage/shop/order/setPositionStatus/'.$position->positionId.'/1',
-			$w->buttonOrdered,
-			'btn-small btn-warning',
-			'arrow-right',
-			$order->status < 1 || $position->status != 0
-		),
-		new LinkButton(
-			'./manage/shop/order/setPositionStatus/'.$position->positionId.'/2',
-			$w->buttonDelivered,
-			'btn-small btn-success',
-			'ok',
-			$order->status < 1 || $position->status == 2
-		),
-	] ), ['class' => 'cell-position-actions'] );
-
-	$rowColor		= $position->status == 1 ? 'warning' : ( $position->status == 2 ? 'success' : 'error' );
-	$cells			= [$cellQuantity, $cellTitle, $cellBridge, $cellStatus];
-	$attributes		= ['class' => $rowColor];
-	$rows[]			= HtmlTag::create( 'tr', $cells, $attributes );
-}
-
-$tableHeads		= HtmlElements::TableHeads( [
-	$w->head_quantity,
-	$w->head_article,
-	$w->head_bridge,
-	$w->head_status,
-] );
-$tableColumns	= HtmlElements::ColumnGroup( ['60', '', '220', '180'] );
-$tableHead		= HtmlTag::create( 'thead', $tableHeads );
-$tableBody		= HtmlTag::create( 'tbody', $rows );
-$tableArticles	= HtmlTag::create( 'table', $tableColumns.$tableHead.$tableBody, ['class' => 'table table-condensed table-hover table-striped'] );
-
-$linkBack	= '<a href="./manage/shop/order">&laquo;&nbsp;'.$wEdit->linkBack.'</a>';
-#$linkBack	= new \CeusMedia\Bootstrap\LinkButton( './manage/shop/order', 'zurück', 'btn-small', 'arrow-left' );
-
-$tabs		= View_Manage_Shop::renderTabs( $env, 'order' );
-
-return $tabs.'
-<style>
-.panels .dl-horizontal dt {
-	width: 100px;
-	}
-.panels .dl-horizontal dd {
-	margin-left: 120px;
-	}
-table.table td.cell-position-bridge {
-	font-size: 0.9em;
-	color: rgba(51, 51, 51, 0.85);
-	}
-table.table td.cell-position-quantity {
-	font-size: 1.1em;
-	text-align: right;
-	padding-right: 0.8em;
-	font-weight: bold;
-	}
-</style>
-<div>
-	<h3><span class="muted">'.$wEdit->heading.'</span> <span>#'.$order->orderId.'</span></h3>
-	<div class="row-fluid panels">
-		'.join( $panels ).'
-	</div>
-	<div class="content-panel">
-		<h4>'.$wEdit->headingArticles.'</h4>
-		<div class="content-panel-inner">
-			'.$tableArticles.'
+return V::renderTabs( $env, 'order' ).'
+<h3><span class="muted">'.$w->heading.'</span> #'.$order->orderId.'</h3>
+<div class="row-fluid">
+	'.join( $panels ).'
+</div>
+<div class="content-panel">
+	<h4>'.$w->headingArticles.'</h4>
+	<div class="content-panel-inner">
+		<div class="shop-list">'.$tablePositions.'</div>
+		<div class="buttonbar">
+			<a href="./manage/shop/order" class="btn btn-small"><i class="icon-arrow-left"></i> '.$w->linkBack.'</a>
 		</div>
 	</div>
 </div>';
