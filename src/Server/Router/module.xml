@@ -3,9 +3,9 @@
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:schemaLocation="https://schema.ceusmedia.de/hydrogen/module-1.0.0.xsd https://schema.ceusmedia.de/hydrogen/module-1.0.0.xsd">
 	<title>Server: Router</title>
-	<description/>
+	<description><![CDATA[Redirects, rewrites or blocks requests by routes, defined in XML file or database.]]></description>
 	<category>Server</category>
-	<version>0.2.7</version>
+	<version>0.4</version>
 	<log version="0.1">Initial prototype.</log>
 	<log version="0.2">Separation to Hydrogen module.</log>
 	<log version="0.2.1">Support XML as data source.</log>
@@ -15,14 +15,27 @@
 	<log version="0.2.5">Added route status.</log>
 	<log version="0.2.6">Extend routes by access restrictions.</log>
 	<log version="0.2.7">Moved controller to hook.</log>
+	<log version="0.2.8">Fix redirects (keep query, external targets), internal targets, method and AJAX matching and invalid patterns.</log>
+	<log version="0.2.9">Extract finding of routes to logic class to be usable by editor.</log>
+	<log version="0.3">Count hits of routes.</log>
+	<log version="0.3.1">Do not apply routes of frontend, stored in database, on its administration.</log>
+	<log version="0.4">Add entity for routes and classes for both sources, shared with editor.</log>
 	<company site="https://ceusmedia.de/">Ceus Media</company>
 	<author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
 	<files>
+		<class>Entity/Route.php</class>
 		<class>Hook/Server/Router.php</class>
+		<class>Logic/Server/Router.php</class>
+		<class>Logic/Server/Router/Hit.php</class>
+		<class>Logic/Server/Router/Source.php</class>
+		<class>Logic/Server/Router/Source/Database.php</class>
+		<class>Logic/Server/Router/Source/Xml.php</class>
 		<class>Model/Route.php</class>
+		<class>Model/Route/Hit.php</class>
 		<file>config/routes.xml.dist</file>
 	</files>
 	<config protected="yes" type="string" name="source" values="XML,Database">Database</config>
+	<config protected="yes" type="boolean" name="hits" title="Count requests handled by routes (needs database)">yes</config>
 	<relations>
 		<supports type="module">Resource_Database</supports>
 	</relations>
@@ -56,7 +69,19 @@ ALTER TABLE `<%?prefix%>routes` ADD `methods` VARCHAR( 50 ) NULL AFTER `status`;
 ALTER TABLE `<%?prefix%>routes` ADD `ajax` TINYINT( 1 ) UNSIGNED NULL DEFAULT '0' AFTER `methods`;
 ALTER TABLE `<%?prefix%>routes` ADD INDEX (`ajax`);
 ]]></sql>
+	<sql on="update" type="mysql" version="0.3"><![CDATA[
+CREATE TABLE IF NOT EXISTS `<%?prefix%>route_hits` (
+  `routeKey` char(32) CHARACTER SET ascii NOT NULL,
+  `source` varchar(255) COLLATE utf8_unicode_ci NOT NULL,
+  `hits` int(10) unsigned NOT NULL DEFAULT '0',
+  `firstHitAt` decimal(12,0) NOT NULL,
+  `lastHitAt` decimal(12,0) NOT NULL,
+  PRIMARY KEY (`routeKey`),
+  KEY `lastHitAt` (`lastHitAt`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
+]]></sql>
 	<sql on="uninstall" type="mysql"><![CDATA[
+DROP TABLE IF EXISTS `<%?prefix%>route_hits`;
 DROP TABLE IF EXISTS `<%?prefix%>routes`;
 ]]></sql>
 </module>

@@ -39,5 +39,7 @@ class Model_Route extends Model
 		'target',
 	];
 
-	protected int $fetchMode		= PDO::FETCH_OBJ;
+	protected int $fetchMode		= PDO::FETCH_CLASS;
+
+	protected ?string $className	= 'Entity_Route';
 }

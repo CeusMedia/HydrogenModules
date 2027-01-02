@@ -2,20 +2,27 @@
 
 use CeusMedia\Common\Net\HTTP\Status as HttpStatus;
 use CeusMedia\Common\UI\HTML\Tag as HtmlTag;
-use CeusMedia\Common\XML\ElementReader as XmlReader;
 use CeusMedia\HydrogenFramework\Environment;
 use CeusMedia\HydrogenFramework\Hook;
 
 class Hook_Server_Router extends Hook
 {
+	/**
+	 *	Applies the first active route matching the requested path, method and request type.
+	 *	Routes not matching by method or request type are skipped, so later routes can match.
+	 *	@param		Environment		$env
+	 *	@param		object			$context
+	 *	@param		object			$module
+	 *	@param		array			$payload
+	 *	@return		void
+	 */
 	public static function onAppDispatch( Environment $env, object $context, object $module, array & $payload )
 	{
 		$request		= $env->getRequest();
-		$moduleConfig	= $env->getConfig()->getAll( 'module.server_router.', TRUE );
 
 		//  @todo	use H_REQUEST_PATH_KEY, possible set in .htaccess or webserver vhost env
-		$path			= $request->get( '__path' );
-		$requestMethod	= $request->getMethod();
+		$path			= (string) $request->get( '__path' );
+		$requestMethod	= strtoupper( (string) $request->getMethod() );
 		$requestIsAjax	= $request->isAjax();
 
 		try{
@@ -27,119 +34,80 @@ class Hook_Server_Router extends Hook
 			return;
 		}
 
-		foreach( $list as $route ){
-			$match	= $route->source === (string) $path;
-			if( $route->regex ){
-				$match			= preg_match( $route->source, $path ?? '' );
-				$route->target	= preg_replace( $route->source, $route->target, $path ?? '' );
-			}
-			if( $match ){
-				if( $route->methods && !in_array( $requestMethod, $route->methods ) )
-					return;
-				if( $requestIsAjax && !$route->ajax)
-					return;
-				if( (int) $route->code >= 400 ){
-					HttpStatus::sendHeader( $route->code );
-					$heading	= $route->code.' '.HttpStatus::getText( $route->code );
-					print( HtmlTag::create( 'h1', $heading ) );
-					exit;
-				}
-				if( (int) $route->code >= 300 )
-					self::restart( $env, $env->url.$route->target, $route->code, $route->code );
-				else{
-					$request->set( '__path', $route->target );
-					self::redirect( $env, $route->target, 'index' );
-				}
-			}
+		$logic	= Logic_Server_Router::getInstance( $env );
+		$route	= $logic->findRoute( $list, $path, $requestMethod, $requestIsAjax );
+		if( NULL === $route )
+			return;
+		Logic_Server_Router_Hit::getInstance( $env )->count( $route );
+
+		$code	= (int) $route->code;
+		if( $code >= 400 ){
+			HttpStatus::sendHeader( $code );
+			$heading	= $code.' '.HttpStatus::getText( $code );
+			print( HtmlTag::create( 'h1', $heading ) );
+			exit;
 		}
+		if( $code >= 300 ){
+			$query	= explode( '?', (string) getEnv( 'REQUEST_URI' ), 2 )[1] ?? '';
+			self::restart( $env, $logic->getRedirectUrl( $route, $path, $env->url, $query ), $code, TRUE );
+		}
+		static::dispatchInternally( $env, $logic->getTarget( $route, $path ) );
 	}
 
-
-	protected static function getRouteXmlFilePath(): string
+	/**
+	 *	Lets the application handle another path, without the client noticing.
+	 *	The target is resolved by the router of the environment, like a requested path.
+	 *	@param		Environment		$env
+	 *	@param		string			$target
+	 *	@return		void
+	 */
+	protected static function dispatchInternally( Environment $env, string $target ): void
 	{
-		return 'config/routes.xml';												//  @todo get config path from app base config (config.ini)
+		$request	= $env->getRequest();
+		[$target, $query]	= array_pad( explode( '?', $target, 2 ), 2, '' );
+		parse_str( $query, $parameters );
+		foreach( $parameters as $key => $value )
+			$request->set( (string) $key, $value );
+
+		$request->set( '__path', $target );
+		if( '' === trim( $target ) ){
+			self::redirect( $env, '' );
+			return;
+		}
+		$_GET['__path']	= $target;													//  router reads path from GET source, which is bound to this variable
+		$env->getRouter()->parseFromRequest();
 	}
 
+	/**
+	 *	Indicates whether this application is the administration of another one, sharing its database.
+	 *	@param		Environment		$env
+	 *	@return		bool
+	 */
+	protected static function isBackend( Environment $env ): bool
+	{
+		$path	= (string) $env->getConfig()->get( 'module.resource_frontend.path' );
+		if( '' === trim( $path ) )
+			return FALSE;
+		$path	= str_starts_with( $path, '/' ) ? $path : $env->uri.$path;
+		return realpath( $path ) !== realpath( $env->uri );
+	}
+
+	/**
+	 *	@param		Environment		$env
+	 *	@return		array<int|string,Entity_Route>		Map of active routes
+	 *	@throws		RangeException		if type of source is not supported
+	 *	@throws		RuntimeException	if source is not readable
+	 */
 	protected static function readRoutes( Environment $env ): array
 	{
-		$moduleConfig	= $env->getConfig()->getAll( 'module.server_router.', TRUE );
-		$requestIsAjax	= $env->getRequest()->isAjax();
-		$list			= [];
-		$sourceType		= strtolower( $moduleConfig->get( 'source' ) );
-		switch( $sourceType ){
-			case 'xml':
-				$list	= static::readRoutesFromXml( $env );
-				break;
-			case 'database':
-				$list	= static::readRoutesFromDatabase( $env );
-				break;
-			default:
-				throw new \RangeException( 'Unsupported route source type: '.$sourceType );
-		}
-
-		return $list;
-	}
-
-	protected static function readRoutesFromDatabase( Environment $env ): array
-	{
-		$model			= new Model_Route( $env );
-		$list			= [];
-		$indices		= array(
-			'status'	=> '> 0',
-			'ajax'		=> $env->getRequest()->isAjax() ? 1 : 0,
-		);
-		foreach( $model->getAllByIndices( $indices ) as $route ){
-			$methods	= [];
-			if( strlen( trim( $route->methods ?? '' ) ) ){
-				if( $route->methods !== '*' )
-					$methods	= preg_split( '/\s*,\s*/', trim( $route->methods ) );
-			}
-			$route->methods	= $methods;
-			$list[]	= $route;
-		}
-		return $list;
-	}
-
-	protected static function readRoutesFromXml( Environment $env ): array
-	{
-		$list		= [];
-		$fileName	= self::getRouteXmlFilePath();
-		if( !file_exists( $fileName ) )
-			return $list;
-
-		try{
-			$routes	= @XmlReader::readFile( $fileName );
-		}
-		catch( Exception $e ){
-			$message	= 'Route definition file "%s" is not valid XML.';
-			throw new RuntimeException( sprintf( $message, $fileName ) );
-		}
-		foreach( $routes as $route ){
-			if( $route->hasAttribute( 'status' ) ){
-				if( (int) $route->getAttribute( 'status' ) > 0 ){
-					$methods	= [];
-					$ajax		= FALSE;
-					if( $route->hasAttribute( 'methods' ) ){
-						$methodsString	= trim( $route->getAttribute( 'methods' ) );
-						if( strlen( $methodsString ) && $methodsString !== '*' )
-							$methods	= preg_split( '/\s*,\s*/', $methodsString );
-					}
-					if( $route->hasAttribute( 'ajax' ) ){
-						$valuesYes	= ['yes', 'on', '1'];
-						if( in_array( (string) $route->getAttribute( 'ajax' ), $valuesYes ) )
-							$ajax	= TRUE;
-					}
-					$list[]	= (object) array(
-						'source'	=> (string) $route->source,
-						'target'	=> (string) $route->target,
-						'regex'		=> (bool) $route->getAttribute( 'regex' ),
-						'code'		=> (int) $route->getAttribute( 'code' ),
-						'methods'	=> $methods,
-						'ajax'		=> $ajax,
-					);
-				}
-			}
-		}
-		return $list;
+		$sourceType	= strtolower( (string) $env->getConfig()->get( 'module.server_router.source' ) );
+		if( 'database' === $sourceType && static::isBackend( $env ) )							//  routes in database are those of the frontend
+			return [];
+		$source		= match( $sourceType ){
+			'xml'		=> new Logic_Server_Router_Source_Xml(),
+			'database'	=> new Logic_Server_Router_Source_Database( $env ),
+			default		=> throw new RangeException( 'Unsupported route source type: '.$sourceType ),
+		};
+		return $source->getAll( TRUE );
 	}
 }
