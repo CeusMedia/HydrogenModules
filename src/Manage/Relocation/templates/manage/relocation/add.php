@@ -7,6 +7,7 @@ use CeusMedia\HydrogenFramework\Environment\Web as WebEnvironment;
 /** @var array<string,array<string,string>> $words */
 /** @var View_Manage_Relocation $view */
 /** @var object $relocation */
+/** @var string $token */
 
 $w	= (object) $words['add'];
 
@@ -31,10 +32,11 @@ $panelAdd	= '
 			<h3>'.$w->heading.'</h3>
 			<div class="content-panel-inner">
 				<form action="./manage/relocation/add" method="post">
+					<input type="hidden" name="token" value="'.$token.'"/>
 					<div class="row-fluid">
 							<div class="span10">
 							<label for="input_title">'.$w->labelTitle.'</label>
-							<input type="text" name="title" id="input_title" class="span12" required="required" value="'.htmlentities( $relocation->title, ENT_QUOTES, 'UTF-8' ).'"/>
+							<input type="text" name="title" id="input_title" class="span12" maxlength="100" required="required" value="'.htmlentities( $relocation->title, ENT_QUOTES, 'UTF-8' ).'"/>
 						</div>
 						<div class="span2">
 							<label for="input_status">'.$w->labelStatus.'</label>
@@ -44,7 +46,7 @@ $panelAdd	= '
 					<div class="row-fluid">
 						<div class="span12">
 							<label for="input_url">'.$w->labelUrl.' <small class="muted">'.$w->labelUrl_suffix.'</small></label>
-							<input type="text" name="url" id="input_url" class="span12" value="'.htmlentities( $relocation->url, ENT_QUOTES, 'UTF-8' ).'" required="required"/>
+							<input type="url" name="url" id="input_url" class="span12" maxlength="255" value="'.htmlentities( $relocation->url, ENT_QUOTES, 'UTF-8' ).'" required="required"/>
 						</div>
 					</div>
 					<div class="buttonbar">

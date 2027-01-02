@@ -36,14 +36,14 @@ if( $relocations ){
 		else if( $relocation->status < 0 )
 			$class	= "error";
 		$uri	= "./manage/relocation/edit/".$relocation->relocationId;
-		$link	= HtmlTag::create( 'a', $relocation->title, ['href' => $uri] );
+		$link	= HtmlTag::create( 'a', htmlentities( $relocation->title, ENT_QUOTES, 'UTF-8' ), ['href' => $uri] );
 		$usedAt		= $helper->convert( $relocation->usedAt, TRUE, $w->prefixTimePhraser, $w->suffixTimePhraser );
 		$buttonEdit	= HtmlTag::create( 'a', $iconEdit, [
 			'href'	=> $uri,
 			'class'	=> 'btn btn-small',
 			'title'	=> $w->buttonEdit,
 		] );
-		$buttonGo	= HtmlTag::create( 'a', $iconGo, [
+		$buttonGo	= !Model_Relocation::isValidUrl( $relocation->url ) ? '' : HtmlTag::create( 'a', $iconGo, [
 			'href'	=> $relocation->url,
 			'class'	=> 'btn btn-small',
 			'title'	=> $w->buttonGo,
@@ -51,7 +51,7 @@ if( $relocations ){
 		$buttons	= HtmlTag::create( 'div', [$buttonEdit, $buttonGo], ['class' => 'btn-group'] );
 		$rows[]	= HtmlTag::create( 'tr', array(
 			HtmlTag::create( 'td', $relocation->relocationId ),
-			HtmlTag::create( 'td', $link.'<br/><small>'.$relocation->url.'</small>', ['class' => 'autocut'] ),
+			HtmlTag::create( 'td', $link.'<br/><small>'.htmlentities( $relocation->url, ENT_QUOTES, 'UTF-8' ).'</small>', ['class' => 'autocut'] ),
 			HtmlTag::create( 'td', $relocation->views ),
 			HtmlTag::create( 'td', $usedAt ),
 			HtmlTag::create( 'td', $buttons ),

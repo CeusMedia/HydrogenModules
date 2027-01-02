@@ -5,28 +5,29 @@ use CeusMedia\HydrogenFramework\Environment\Web as WebEnvironment;
 /** @var WebEnvironment $env */
 /** @var array<string,array<string,string>> $words */
 /** @var object $relocation */
-/** @var string $shortcut */
+/** @var string $urlService */
+/** @var ?string $urlShortcut */
 
 $w			= (object) $words['edit-info'];
 
 $links		= [];
 
 $linkTarget		= HtmlTag::create( 'a', $w->labelLinkTarget, [
-	'href'		=> $relocation->url,
+	'href'		=> Model_Relocation::isValidUrl( $relocation->url ) ? $relocation->url : NULL,
 	'target'	=> '_blank',
 ] );
 $links[]	= HtmlTag::create( 'dd', $linkTarget );
 
 $linkService	= HtmlTag::create( 'a', $w->labelLinkService, [
-	'href'		=> $this->env->url.'info/relocation/'.$relocation->relocationId,
+	'href'		=> $urlService,
 	'target'	=> '_blank',
 ] );
 $links[]	= HtmlTag::create( 'dd', $linkService );
 
 
-if( $shortcut ){
+if( $urlShortcut ){
 	$linkServiceShort	= HtmlTag::create( 'a', $w->labelLinkShortcut, [
-		'href'		=> $this->env->url.$shortcut.'/'.$relocation->relocationId,
+		'href'		=> $urlShortcut,
 		'target'	=> '_blank',
 	] );
 	$links[]	= HtmlTag::create( 'dd', $linkServiceShort );

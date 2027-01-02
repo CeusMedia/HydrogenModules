@@ -5,7 +5,7 @@
 	<title>Manage: Relocation</title>
 	<description><![CDATA[Management for short-URL relocation to external internet resources.]]></description>
 	<category>Management</category>
-	<version>0.3.5</version>
+	<version>0.3.6</version>
 	<log version="0.1">Initial prototype.</log>
 	<log version="0.2">Separation to Hydrogen module.</log>
 	<log version="0.2.1">Support localization.</log>
@@ -22,8 +22,8 @@
 	<log version="0.3.3">Extend filter by order and show last use date in list.</log>
 	<log version="0.3.4">Add CSV export.</log>
 	<log version="0.3.5">Extract hard-coded texts to locales (de, en).</log>
+	<log version="0.3.6">Check for valid URL, use URLs of frontend, protect changes, escape output and fix filter and CSV export.</log>
 <!--
-	<log version="0.3.x">Check for valid URL.</log>
 	<log version="0.3.x">Record relocation requests.</log>
 -->
 	<company site="https://ceusmedia.de/">Ceus Media</company>
@@ -42,6 +42,7 @@
 		<template>manage/relocation/index.list.php</template>
 	</files>
 	<relations>
+		<needs type="module">Info_Relocation</needs>
 		<needs type="module">Resource_Frontend</needs>
 		<needs type="module">UI_Helper_TimePhraser</needs>
 	</relations>

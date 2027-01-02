@@ -7,7 +7,9 @@ use CeusMedia\HydrogenFramework\Environment\Web as WebEnvironment;
 /** @var array<string,array<string,string>> $words */
 /** @var View_Manage_Relocation $view */
 /** @var object $relocation */
-/** @var string $shortcut */
+/** @var string $urlService */
+/** @var ?string $urlShortcut */
+/** @var string $token */
 
 $w		= (object) $words['edit'];
 
@@ -24,25 +26,26 @@ $buttonSave		= HtmlTag::create( 'button', $iconSave.'&nbsp;'.$w->buttonSave, [
 	'name'		=> 'save',
 	'class'		=> 'btn btn-success',
 ] );
-$buttonRemove	= HtmlTag::create( 'a', $iconRemove.'&nbsp;'.$w->buttonRemove, [
-	'href'		=> './manage/relocation/remove/'.$relocation->relocationId,
-	'class'		=> 'btn btn-small btn-danger',
-	'onclick'	=> htmlentities( 'return confirm("'.$w->buttonRemove_confirm.'")', ENT_QUOTES, 'UTF-8' ),
+$buttonRemove	= HtmlTag::create( 'button', $iconRemove.'&nbsp;'.$w->buttonRemove, [
+	'type'				=> 'submit',
+	'formaction'		=> './manage/relocation/remove/'.$relocation->relocationId,
+	'formnovalidate'	=> 'formnovalidate',
+	'class'				=> 'btn btn-small btn-danger',
+	'onclick'			=> 'return confirm('.json_encode( $w->buttonRemove_confirm ).');',
 ] );
 
 $optStatus		= HtmlElements::Options( $words['states'], $relocation->status );
-$urlService		= $env->url.'info/relocation/'.$relocation->relocationId;
-$urlShortcut	= $env->url.$shortcut.'/'.$relocation->relocationId;
 
 $panelEdit	= '
 		<div class="content-panel">
 			<h3>'.$w->heading.'</h3>
 			<div class="content-panel-inner">
 				<form action="./manage/relocation/edit/'.$relocation->relocationId.'" method="post">
+					<input type="hidden" name="token" value="'.$token.'"/>
 					<div class="row-fluid">
 							<div class="span10">
 							<label for="input_title">'.$w->labelTitle.'</label>
-							<input type="text" name="title" id="input_title" class="span12" value="'.htmlentities( $relocation->title, ENT_QUOTES, 'UTF-8' ).'" required="required"/>
+							<input type="text" name="title" id="input_title" class="span12" maxlength="100" value="'.htmlentities( $relocation->title, ENT_QUOTES, 'UTF-8' ).'" required="required"/>
 						</div>
 						<div class="span2">
 							<label for="input_status">'.$w->labelStatus.'</label>
@@ -52,19 +55,19 @@ $panelEdit	= '
 					<div class="row-fluid">
 						<div class="span12">
 							<label for="input_url">'.$w->labelUrl.' <small class="muted">'.$w->labelUrl_suffix.'</small></label>
-							<input type="text" name="url" id="input_url" class="span12" value="'.htmlentities( $relocation->url, ENT_QUOTES, 'UTF-8' ).'" required="required"/>
+							<input type="url" name="url" id="input_url" class="span12" maxlength="255" value="'.htmlentities( $relocation->url, ENT_QUOTES, 'UTF-8' ).'" required="required"/>
 						</div>
 					</div>
 					<div class="row-fluid">
 						<div class="span12">
 							<label>'.$w->labelUrlService.' <small class="muted">'.$w->labelUrlService_suffix.'</small></label>
-							<input type="text" class="span12" value="'.$urlService.'" readonly="readonly"/>
+							<input type="text" class="span12" value="'.htmlentities( $urlService, ENT_QUOTES, 'UTF-8' ).'" readonly="readonly"/>
 						</div>
 					</div>
-					<div class="row-fluid" '.( $shortcut ? '' : 'style="display: none"' ).'>
+					<div class="row-fluid" '.( $urlShortcut ? '' : 'style="display: none"' ).'>
 						<div class="span12">
 							<label>'.$w->labelUrlShortcut.' <small class="muted">'.$w->labelUrlShortcut_suffix.'</small></label>
-							<input type="text" class="span12" value="'.$urlShortcut.'" readonly="readonly"/>
+							<input type="text" class="span12" value="'.htmlentities( $urlShortcut ?? '', ENT_QUOTES, 'UTF-8' ).'" readonly="readonly"/>
 						</div>
 					</div>
 					<div class="buttonbar">
