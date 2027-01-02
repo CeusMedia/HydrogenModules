@@ -218,23 +218,36 @@ class Model_Shop_Cart
 		] );
 
 		foreach( $this->data->get( 'positions' ) as $item ){
-//			$source		= $this->bridge->getBridgeObject( (int) $item->bridgeId );
-			$positionId	= $this->modelPosition->add( [
+			$this->modelPosition->add( [
 				'orderId'		=> $orderId,
 				'bridgeId'		=> $item->bridgeId,
 				'articleId'		=> $item->articleId,
 				'status'		=> Model_Shop_Order_Position::STATUS_NEW,
 				'quantity'		=> $item->quantity,
-//				'currency'		=> $article->currency,
-				'price'			=> 0,
-				'priceTaxed'	=> 0,
 				'createdAt'		=> time(),
 				'modifiedAt'	=> time(),
-			] );
+			] + $this->getPositionPrices( $item ) );
 		}
 		$this->updateOrderPrices( $orderId );
 		$this->set( 'orderId', $orderId );
 		return $orderId;
+	}
+
+	/**
+	 *	Returns current prices for one piece of an article.
+	 *	@param		object		$item		Cart position
+	 *	@return		array{price: float, priceTaxed: float}
+	 *	@throws		\Psr\SimpleCache\InvalidArgumentException
+	 */
+	protected function getPositionPrices( object $item ): array
+	{
+		$article	= $this->bridge->getBridgeObject( (int) $item->bridgeId )->get( $item->articleId, $item->quantity );
+		$price		= (float) $article->price->one;
+		$tax		= (float) $article->tax->one;
+		return [
+			'price'			=> round( $this->taxIncluded ? $price - $tax : $price, 2 ),
+			'priceTaxed'	=> round( $this->taxIncluded ? $price : $price + $tax, 2 ),
+		];
 	}
 
 	/**
@@ -268,26 +281,17 @@ class Model_Shop_Cart
 				'bridgeId'	=> $item->bridgeId,
 				'articleId'	=> $item->articleId
 			] );
-			$source		= $this->bridge->getBridgeObject( (int) $item->bridgeId );
-			$article	= $source->get( $item->articleId, $item->quantity );
-			$price		= $article->price->one;
-			$priceTaxed	= $article->price->one + $article->tax->one;
-			if( $this->taxIncluded ){														//  tax already is included
-				$price		= $article->price->one - $article->tax->one;					//  reduce by tax added by default
-				$priceTaxed	= $article->price->one;											//  reduce by tax added by default
-			}
+			$prices		= $this->getPositionPrices( $item );
 			if( $relation ){
-				if( $relation->quantity != $item->quantity ){
+				if( $relation->quantity != $item->quantity || abs( $relation->priceTaxed - $prices['priceTaxed'] ) >= 0.01 ){
 					$this->modelPosition->edit( $relation->positionId, [
 						'quantity'		=> $item->quantity,
-						'price'			=> $price,
-						'priceTaxed'	=> $priceTaxed,
 						'modifiedAt'	=> time(),
-					] );
+					] + $prices );
 				}
 			}
 			else{
-				$positionId	= $this->modelPosition->add( [
+				$this->modelPosition->add( [
 					'orderId'		=> $orderId,
 					'bridgeId'		=> $item->bridgeId,
 					'articleId'		=> $item->articleId,
@@ -295,12 +299,9 @@ class Model_Shop_Cart
 //					'userId'		=> 0,
 //					'size'			=> 0,
 					'quantity'		=> $item->quantity,
-					'currency'		=> $article->currency,
-					'price'			=> $price,
-					'priceTaxed'	=> $priceTaxed,
 					'createdAt'		=> time(),
 					'modifiedAt'	=> time(),
-				] );
+				] + $prices );
 			}
 		}
 		$this->updateOrderPrices( $orderId );
