@@ -1,0 +1,67 @@
+<?xml version="1.0"?>
+<module xmlns="https://schema.ceusmedia.de/hydrogen/module-1.0.0.xsd"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="https://schema.ceusmedia.de/hydrogen/module-1.0.0.xsd https://schema.ceusmedia.de/hydrogen/module-1.0.0.xsd">
+	<title>Admin: Log: Requests</title>
+	<description><![CDATA[
+Dashboard and viewer for requests logged by module Server:Log:Request.
+
+Dashboard shows number of requests, HTTP status codes, errors and response times for periods from 1 day up to 12 months.
+List allows to search logged requests. Details of a single request can be viewed.
+
+Since logged requests are removed after a while (see retention of module Server:Log:Request), numbers are summed up by hour.
+These statistics do not contain personal data and are kept longer. They are updated on opening the dashboard.
+Job Admin.Log.Request.aggregate should be executed regularly, for example once a day, to not lose numbers if the dashboard is not in use.
+]]></description>
+	<category>Administration</category>
+	<version>0.1.0</version>
+	<log version="0.1.0">Initial version with dashboard, search and view.</log>
+	<company site="https://ceusmedia.de/">Ceus Media</company>
+	<author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
+	<license source="https://www.gnu.org/licenses/gpl-3.0.txt">GPL 3</license>
+	<files>
+		<class>Controller/Admin/Log/Request.php</class>
+		<class>Job/Admin/Log/Request.php</class>
+		<class>Logic/Admin/Log/Request.php</class>
+		<class>Model/Log/Request/Statistic.php</class>
+		<class>View/Admin/Log/Request.php</class>
+		<class>View/Helper/Admin/Log/Request/Chart.php</class>
+		<template>admin/log/request/index.php</template>
+		<template>admin/log/request/list.php</template>
+		<template>admin/log/request/list.filter.php</template>
+		<template>admin/log/request/view.php</template>
+		<locale>de/admin/log/request.ini</locale>
+		<locale>en/admin/log/request.ini</locale>
+		<style source="common">module.admin.log.requests.css</style>
+		<script>module.admin.log.requests.js</script>
+	</files>
+	<config protected="yes" type="integer" name="statistics.months" title="Number of months to keep hourly statistics, 0: forever">25</config>
+	<relations>
+		<needs type="module" version="0.2.10">Server_Log_Request</needs>
+		<needs type="module">UI_Navigation_Bootstrap_Tabs</needs>
+	</relations>
+	<link path="admin/log/request" access="acl" rank="97" xml:lang="de">Request-Log</link>
+	<link path="admin/log/request" access="acl" rank="97" xml:lang="en">Request Log</link>
+	<job id="Admin.Log.Request.aggregate">Admin_Log_Request::aggregate</job>
+	<sql type="mysql" on="install" version="0.1.0"><![CDATA[
+CREATE TABLE IF NOT EXISTS `<%?prefix%>log_request_statistics` (
+  `requestStatisticId` int(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `hour` datetime NOT NULL,
+  `method` varchar(16) NOT NULL,
+  `responseCode` smallint(5) UNSIGNED NOT NULL DEFAULT 0 COMMENT '0: no response logged',
+  `requests` int(11) UNSIGNED NOT NULL DEFAULT 0,
+  `timed` int(11) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'requests having a response time',
+  `timeSum` decimal(18,3) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'ms',
+  `timeMax` decimal(13,3) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'ms',
+  `time100` int(11) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'below 100 ms',
+  `time300` int(11) UNSIGNED NOT NULL DEFAULT 0 COMMENT '100 to below 300 ms',
+  `time1000` int(11) UNSIGNED NOT NULL DEFAULT 0 COMMENT '300 ms to below 1 s',
+  `time3000` int(11) UNSIGNED NOT NULL DEFAULT 0 COMMENT '1 s to below 3 s',
+  PRIMARY KEY (`requestStatisticId`),
+  UNIQUE KEY `bucket` (`hour`, `method`, `responseCode`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
+]]></sql>
+	<sql type="mysql" on="uninstall"><![CDATA[
+DROP TABLE IF EXISTS `<%?prefix%>log_request_statistics`;
+]]></sql>
+</module>
