@@ -4,9 +4,7 @@
 /** @noinspection PhpUndefinedClassInspection */
 
 use CeusMedia\Mail\Address as MailAddress;
-use CeusMedia\Mail\Mailbox\Connection as MailboxConnection;
 use CeusMedia\Mail\Mailbox\Upload as MailboxUpload;
-use CeusMedia\Mail\Message\Header\Field as MailHeaderField;
 
 class Job_Mail_Sent extends Job_Abstract
 {
@@ -67,15 +65,22 @@ class Job_Mail_Sent extends Job_Abstract
 			return;
 		}
 
-		$config		= $this->env->getModules()->get( 'Resource_Mail_Sent' )->getConfigAsDictionary();
+		if( 0 === $nrMails ){
+			$this->out( 'No sent mails to transfer.' );
+			return;
+		}
 
-		/** @var object{hostname: string, username: string, password: string, secure: bool, folder: string} $connect */
-		$connect	= (object) $config->getAll( 'connect.' );
-
-		$connection	= MailboxConnection::getInstance( $connect->hostname )
-			->setAuth( $connect->username, $connect->password )
-			->setSecure( $connect->secure );
-		$upload		= new MailboxUpload( $connection, $connect->folder, MailboxUpload::FLAG_SEEN );
+		$logicSent	= Logic_Mail_Sent::getInstance( $this->env );
+		try{
+			$logicSent->checkFolder();															//  before touching any mail
+		}
+		catch( Throwable $t ){																	//  end regularly, otherwise job would stay locked
+			$this->logError( $t->getMessage() );
+			$this->out( 'ERROR: '.$t->getMessage().'. No mails have been transferred.' );
+			imap_errors();																		//  otherwise PHP would report them as error on shutdown
+			return;
+		}
+		$upload		= new MailboxUpload( $logicSent->getConnection(), $logicSent->getFolder(), MailboxUpload::FLAG_SEEN );
 
 		//  no transaction: IMAP uploads cannot be rolled back, so each transferred mail is removed from database right away
 		$nrMailsTransferred	= 0;
@@ -83,12 +88,13 @@ class Job_Mail_Sent extends Job_Abstract
 		/** @var int $nr */
 		/** @var int|string $mailId */
 		foreach( $mailIds as $nr => $mailId ){
-			/** @var Entity_Mail $mail */
-			$mail	= $this->modelMail->get( $mailId );
 			try{
+				/** @var Entity_Mail $mail */
+				$mail	= $this->modelMail->get( $mailId );
+				imap_errors();																	//  clear error stack, otherwise an older error would let this upload seem to have failed
 				$done	= match( $strategy ){
 					'raw'		=> $this->copyMailFromRaw( $mail, $upload ),
-					'build'		=> $this->copyMailByRebuild( $mailId, $upload ),
+					'build'		=> $this->copyMailByRebuild( $mail, $upload ),
 					default		=> FALSE,
 				};
 				if( $done ){
@@ -96,18 +102,19 @@ class Job_Mail_Sent extends Job_Abstract
 					$nrMailsTransferred++;
 				}
 			}
-			catch( Exception $e ){
-				$this->logException( $e );
-			}
-			catch( Throwable $t ){
-				$this->log( 'Mail #'.$mailId.': '.$t->getMessage() );
-//				Logic_Mail_Compressor::decompressMailObject( $mail, FALSE );
-//				// ...
+			catch( Throwable $t ){																//  mail stays in database
+				$this->logError( 'Mail #'.$mailId.': '.$t->getMessage() );
+				if( !$logicSent->getConnection()->isOpen() ){
+					$this->out( 'Connection to IMAP server has been lost. Aborted.' );
+					break;
+				}
 			}
 			$this->showProgress( $nr + 1, $nrMails );
 		}
+		imap_errors();																			//  otherwise PHP would report them as error on shutdown
 		$this->out( 'Transferred '.$nrMailsTransferred.' sent mails from database to IMAP mailbox folder.' );
-
+		if( $nrMailsTransferred < $nrMails )
+			$this->out( 'Kept '.( $nrMails - $nrMailsTransferred ).' mails in database, which could not be transferred (see log).' );
 	}
 
 	//  --  PROTECTED  --  //
@@ -120,27 +127,40 @@ class Job_Mail_Sent extends Job_Abstract
 	{
 		$this->logicMail	= Logic_Mail::getInstance( $this->env );
 		$this->modelMail	= new Model_Mail( $this->env );
-		require_once rtrim( $this->env->uri, '/' ).'/vendor/ceus-media/common/src/compat8.php';	//  enable compatibility mode, needed to unserialize old mail objects
+		$fileCompat			= rtrim( $this->env->uri, '/' ).'/vendor/ceus-media/common/src/compat8.php';
+		if( file_exists( $fileCompat ) )														//  not existing in newer versions of CeusMedia/Common
+			require_once $fileCompat;															//  enable compatibility mode, needed to unserialize old mail objects
 	}
 
 	/**
 	 *	Strategy: Use mail object from database and rebuild raw message for IMAP folder.
 	 *	Extends raw message by TO and DATE headers.
+	 *	Mails stored by CeusMedia/Mail v1 are converted in memory.
 	 *	This is the currently working strategy.
-	 *	@param		int|string			$mailId
+	 *	@param		Entity_Mail			$mail
 	 *	@param		MailboxUpload		$upload
 	 *	@return		bool
 	 */
-	protected function copyMailByRebuild( int|string $mailId, MailboxUpload $upload ): bool
+	protected function copyMailByRebuild( Entity_Mail $mail, MailboxUpload $upload ): bool
 	{
-		$mail		= $this->logicMail->getMail( $mailId );					//  load mail with decompression
+		$mail->objectSerial	= Logic_Mail_Compressor::decompressString( (string) $mail->object, $mail->compression );
+		if( Logic_Mail_LegacyConverter::isLegacySerial( $mail->objectSerial ) )
+			Logic_Mail_LegacyConverter::convert( $mail );
+		else
+			Logic_Mail_Compressor::decompressMailObject( $mail );
 		$message	= $mail->objectInstance->mail;
 
-		$recipient	= MailAddress::getInstance( $mail->receiverAddress );
-		if( '' !== ( $mail->receiverName ?? '' ) )
-			$recipient->setName( $mail->receiverName );
-		$message->getHeaders()->setFieldPair( 'To', $recipient->get() );
-		$message->getHeaders()->setFieldPair( 'Date', date( 'r', $mail->sentAt ?? $mail->enqueuedAt ) );
+		try{
+			$recipient	= MailAddress::getInstance( $mail->receiverAddress );
+			if( '' !== ( $mail->receiverName ?? '' ) )
+				$recipient->setName( $mail->receiverName );
+			$message->getHeaders()->setFieldPair( 'To', $recipient->get() );
+		}
+		catch( InvalidArgumentException ){														//  address accepted by older versions, only
+			$message->getHeaders()->setFieldPair( 'To', trim( preg_replace( '/\s+/', ' ', $mail->receiverAddress ) ) );
+		}
+		$timestamp	= $mail->sentAt ?: ( $mail->attemptedAt ?: $mail->enqueuedAt );
+		$message->getHeaders()->setFieldPair( 'Date', date( 'r', $timestamp ) );
 		return $upload->storeMessage( $message );						//  upload mail message
 	}
 
@@ -175,10 +195,12 @@ class Job_Mail_Sent extends Job_Abstract
 				if( !preg_match( '/\\\/', $mailClassName ) )
 					$class[$nr]	= 'Mail_'.$mailClassName;
 		}
-		return $this->logicMail->getQueuedMails( [
+		$conditions	= [
 			'status'		=> $this->statusesHandledMails,
-			'mailClass'		=> $class,
 			'enqueuedAt' 	=> '< '.$threshold->format( 'U' ),
-		], ['mailId' => 'ASC'], $this->getLimitsFromRequest(), ['mailId'] );
+		];
+		if( NULL !== $class )
+			$conditions['mailClass']	= $class;
+		return $this->modelMail->getAll( $conditions, ['mailId' => 'ASC'], $this->getLimitsFromRequest(), ['mailId'] );
 	}
 }
