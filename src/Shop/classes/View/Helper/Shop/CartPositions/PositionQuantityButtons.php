@@ -71,10 +71,10 @@ class View_Helper_Shop_CartPositions_PositionQuantityButtons
 	}
 
 	/**
-	 *	@param		string		$forwardPath
+	 *	@param		string|NULL		$forwardPath
 	 *	@return		self
 	 */
-	public function setForwardPath( string $forwardPath ): self
+	public function setForwardPath( ?string $forwardPath ): self
 	{
 		$this->forwardPath	= $forwardPath;
 		return $this;

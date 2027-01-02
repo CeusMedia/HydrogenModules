@@ -21,7 +21,7 @@ class View_Helper_Shop_CartPositions_OutputStrategy_HtmlList extends View_Helper
 		$footRows		= [];
 		$priceShipping	= $this->enqueueShippingHtmlRowAndReturnPrice( $footRows, $taxes, $words, $totalWeight );
 		$pricePayment	= $this->enqueuePaymentHtmlRowAndReturnPrice( $footRows, $taxes, $words, $totalPrice + $priceShipping );
-		$priceTaxes		= $this->enqueueTaxesHtmlRowAndReturnPrice( $footRows, $taxes, $words, $totalTax );
+		$priceTaxes		= $this->enqueueTaxesHtmlRowAndReturnPrice( $footRows, $taxes, $words );
 
 		$priceTotal		= $totalPrice + $priceShipping + $pricePayment;
 		$priceTotal		+= ( $this->config->get( 'tax.included' ) ? 0 : $priceTaxes );
@@ -82,10 +82,11 @@ class View_Helper_Shop_CartPositions_OutputStrategy_HtmlList extends View_Helper
 			$logicPayment	= new Logic_Shop_Payment( $this->env );
 			if( $this->deliveryAddress ){
 				$pricePayment	= $logicPayment->getPrice(
-					$this->deliveryAddress->country,
+					$totalPrice,
 					$this->paymentBackend,
 					$this->deliveryAddress->country
-				);
+				) ?? .0;
+				$this->addTaxOfCharge( $taxes, $pricePayment );
 				$rows[]	= HtmlTag::create( 'tr', [
 					HtmlTag::create( 'td', '&nbsp;' ),
 					HtmlTag::create( 'td', $words->labelPayment, ['class' => 'autocut'] ),
@@ -180,6 +181,7 @@ class View_Helper_Shop_CartPositions_OutputStrategy_HtmlList extends View_Helper
 					$this->deliveryAddress->country,
 					$totalWeight
 				);
+				$this->addTaxOfCharge( $taxes, $priceShipping );
 				$rows[]	= HtmlTag::create( 'tr', [
 					HtmlTag::create( 'td', '&nbsp;' ),
 					HtmlTag::create( 'td', $words->labelShipping, ['class' => 'autocut'] ),
@@ -194,7 +196,7 @@ class View_Helper_Shop_CartPositions_OutputStrategy_HtmlList extends View_Helper
 	/**
 	 * @todo implement
 	 */
-	private function enqueueTaxesHtmlRowAndReturnPrice( array & $rows, array & $taxes, object $words, float $totalTax ): float
+	private function enqueueTaxesHtmlRowAndReturnPrice( array & $rows, array $taxes, object $words ): float
 	{
 		$taxMode		= $this->config->get( 'tax.included' ) ? $words->taxInclusive : $words->taxExclusive;
 		foreach( $taxes as $rate => $amount ){
@@ -204,7 +206,7 @@ class View_Helper_Shop_CartPositions_OutputStrategy_HtmlList extends View_Helper
 				HtmlTag::create( 'td', $amount, ['class' => 'price'] )
 			], ['class' => 'tax'] );
 		}
-		return $totalTax;
+		return array_sum( $taxes );
 	}
 
 	/**

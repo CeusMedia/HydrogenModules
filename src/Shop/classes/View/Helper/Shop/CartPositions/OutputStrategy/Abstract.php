@@ -45,6 +45,21 @@ abstract class View_Helper_Shop_CartPositions_OutputStrategy_Abstract
 	abstract public function render(): string;
 
 	/**
+	 *	Adds tax of a charge, like shipping costs or payment fees, to collected taxes.
+	 *	@param		array<int|string,float>		$taxes		Map of tax amounts by tax rate
+	 *	@param		float						$charge		Price of charge, with or without tax, depending on configuration
+	 *	@return		void
+	 */
+	protected function addTaxOfCharge( array & $taxes, float $charge ): void
+	{
+		$rate	= $this->config->get( 'tax.percent', 19 );
+		$base	= $this->config->get( 'tax.included' ) ? 100 + $rate : 100;
+		if( .0 === $charge )
+			return;
+		$taxes[$rate]	= ( $taxes[$rate] ?? .0 ) + $charge * $rate / $base;
+	}
+
+	/**
 	 *	@param		bool	$isChangeable
 	 *	@return		self
 	 */

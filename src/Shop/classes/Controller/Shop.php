@@ -122,7 +122,7 @@ class Controller_Shop extends Controller
 						$position->quantity	+= (int) $quantity;
 						break;
 					case 'minus':
-						$position->quantity	-= (int) $quantity;
+						$position->quantity	= max( 0, $position->quantity - (int) $quantity );
 						break;
 					default:
 						$position->quantity	= (int) $quantity;

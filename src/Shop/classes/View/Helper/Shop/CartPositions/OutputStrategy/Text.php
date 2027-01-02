@@ -19,12 +19,13 @@ class View_Helper_Shop_CartPositions_OutputStrategy_Text extends View_Helper_Sho
 
 		$totalCount		= 0;
 		$totalPrice		= 0;
-		$totalTax		= 0;
+		$taxes			= [];
 		$totalWeight	= 0;
 		foreach( $this->positions as $position ){
 			$totalCount		+= $position->quantity;
 			$totalPrice		+= $position->article->price->all;
-			$totalTax		+= $position->article->tax->all;
+			$rate			= $position->article->tax->rate;
+			$taxes[$rate]	= ( $taxes[$rate] ?? .0 ) + $position->article->tax->all;
 			$totalWeight	+= $position->article->weight->all;
 			$list[]	= join( ' ', [
 				$helperText->fit( $position->article->title, 60 ),
@@ -40,13 +41,6 @@ class View_Helper_Shop_CartPositions_OutputStrategy_Text extends View_Helper_Sho
 			$helperText->fit( $this->formatPrice( $totalPrice, TRUE, FALSE ), 10, 0 ),
 		] );
 
-		$taxMode	= $this->config->get( 'tax.included' ) ? $words->taxInclusive : $words->taxExclusive;
-		$list[]	= join( ' ', [
-			$helperText->fit( $taxMode.' '.$this->config->get( 'tax.percent' )."% ".$words->labelTax, 60 ),
-			$helperText->fit( "", 6, 0 ),
-			$helperText->fit( $this->formatPrice( $totalTax, TRUE, FALSE ), 10, 0 ),
-		] );
-
 		if( $this->env->getModules()->has( 'Resource_Shop_Shipping' ) ){
 			$logicShipping	= new Logic_Shop_Shipping( $this->env );
 			if( $this->deliveryAddress ){
@@ -54,6 +48,7 @@ class View_Helper_Shop_CartPositions_OutputStrategy_Text extends View_Helper_Sho
 					$this->deliveryAddress->country,
 					$totalWeight
 				);
+				$this->addTaxOfCharge( $taxes, $priceShipping );
 				$totalPrice	+= $priceShipping;
 				$list[]	= join( ' ', [
 					$helperText->fit( $words->labelShipping, 60 ),
@@ -71,19 +66,28 @@ class View_Helper_Shop_CartPositions_OutputStrategy_Text extends View_Helper_Sho
 					$totalPrice,
 					$this->paymentBackend,
 					$this->deliveryAddress->country
-				);
+				) ?? .0;
+				$this->addTaxOfCharge( $taxes, $pricePayment );
 				$totalPrice	+= $pricePayment;
 				$list[]	= join( ' ', [
 					$helperText->fit( $words->labelPayment, 60 ),
 					$helperText->fit( "", 6, 0 ),
-					$helperText->fit( $this->formatPrice( $pricePayment ?? 0, TRUE, FALSE ), 10, 0 ),
+					$helperText->fit( $this->formatPrice( $pricePayment, TRUE, FALSE ), 10, 0 ),
 				] );
 			}
 		}
 
+		$taxMode	= $this->config->get( 'tax.included' ) ? $words->taxInclusive : $words->taxExclusive;
+		foreach( $taxes as $rate => $amount )
+			$list[]	= join( ' ', [
+				$helperText->fit( $taxMode.' '.$rate.'% '.$words->labelTax, 60 ),
+				$helperText->fit( "", 6, 0 ),
+				$helperText->fit( $this->formatPrice( $amount, TRUE, FALSE ), 10, 0 ),
+			] );
+
 		$list[]	= $helperText->line( "-", 78 );
 		if( !$this->config->get( 'tax.included' ) )
-			$totalPrice	+= $totalTax;
+			$totalPrice	+= array_sum( $taxes );
 		$list[]	= join( ' ', [
 			$helperText->fit( $words->labelTotal, 60 ),
 			$helperText->fit( "", 6, 0 ),

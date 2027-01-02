@@ -90,7 +90,7 @@ class View_Helper_Shop_CartPositions
 				break;
 		}
 		$strategy->setPositions( $this->positions );
-		$strategy->setDisplay( $this->output );
+		$strategy->setDisplay( $this->display );
 		if( NULL !== $this->paymentBackend )
 			$strategy->setPaymentBackend( $this->paymentBackend );
 		if( NULL !== $this->paymentsBackends )

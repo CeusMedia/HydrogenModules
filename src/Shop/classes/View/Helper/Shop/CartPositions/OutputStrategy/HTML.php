@@ -22,7 +22,7 @@ class View_Helper_Shop_CartPositions_OutputStrategy_HTML extends View_Helper_Sho
 		$footRows	= [];
 		$priceShipping	= $this->enqueueShippingHtmlRowAndReturnPrice( $footRows, $taxes, $words, $totalWeight );
 		$pricePayment	= $this->enqueuePaymentHtmlRowAndReturnPrice( $footRows, $taxes, $words, $totalPrice + $priceShipping );
-		$priceTaxes		= $this->enqueueTaxesHtmlRowAndReturnPrice( $footRows, $taxes, $words, $totalPrice + $priceShipping );
+		$priceTaxes		= $this->enqueueTaxesHtmlRowAndReturnPrice( $footRows, $taxes, $words );
 
 		$this->enqueueTotalPriceHtmlRowAndReturnPrice( $footRows, $words, $totalPrice + $priceShipping + $pricePayment, $priceTaxes );
 
@@ -85,6 +85,7 @@ class View_Helper_Shop_CartPositions_OutputStrategy_HTML extends View_Helper_Sho
 					$this->paymentBackend,
 					$this->deliveryAddress->country
 				) ?? .0;
+				$this->addTaxOfCharge( $taxes, $pricePayment );
 				if( $pricePayment > 0 )
 					$rows[]	= HtmlTag::create( 'tr', [
 						HtmlTag::create( 'td', '&nbsp;' ),
@@ -163,6 +164,7 @@ class View_Helper_Shop_CartPositions_OutputStrategy_HTML extends View_Helper_Sho
 					$this->deliveryAddress->country,
 					$totalWeight
 				);
+				$this->addTaxOfCharge( $taxes, $priceShipping );
 				$label	= $words->labelShipping;
 				if( 0 !== (int) $totalWeight ){
 					$label	= $label.' <small class="muted">(Gewicht: [#weight#]g)</small>';
@@ -179,7 +181,7 @@ class View_Helper_Shop_CartPositions_OutputStrategy_HTML extends View_Helper_Sho
 		return $priceShipping;
 	}
 
-	private function enqueueTaxesHtmlRowAndReturnPrice( array & $rows, array $taxes, object $words, float $totalTax ): float
+	private function enqueueTaxesHtmlRowAndReturnPrice( array & $rows, array $taxes, object $words ): float
 	{
 		$taxMode		= $this->config->get( 'tax.included' ) ? $words->taxInclusive : $words->taxExclusive;
 		foreach( $taxes as $rate => $amount ){
@@ -191,7 +193,7 @@ class View_Helper_Shop_CartPositions_OutputStrategy_HTML extends View_Helper_Sho
 				HtmlTag::create( 'td', $amount, ['class' => 'price'] )
 			], ['class' => 'tax'] );
 		}
-		return $totalTax;
+		return array_sum( $taxes );
 	}
 
 	private function enqueueTotalPriceHtmlRowAndReturnPrice( array & $rows, object $words, float $totalPrice, float $totalTax ): float
