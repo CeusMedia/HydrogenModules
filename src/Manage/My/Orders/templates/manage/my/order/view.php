@@ -33,6 +33,7 @@ $positions	= HtmlTag::create( 'div', $w->noPositions, ['class' => 'alert alert-i
 if( $order->positions ){
 	$helper	= new View_Helper_Shop_CartPositions( $env );
 	$helper->setPositions( $order->positions );
+	$helper->setChangeable( FALSE );
 	$positions	= $helper->render();
 }
 $panelPositions	= HtmlTag::create( 'div', array(
