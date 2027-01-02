@@ -23,10 +23,10 @@ class Logic_Shop_Shipping extends Logic
 	 *	Returns shipping price by country code and total weight of cart content.
 	 *	@access		public
 	 *	@param		string		$countryCode		Country code, like DE or AT
-	 *	@param		integer		$weight				Total weight of cart content
+	 *	@param		int|float	$weight				Total weight of cart content in grams
 	 *	@return		float
 	 */
-	public function getPriceFromCountryCodeAndWeight( string $countryCode, int $weight ): float
+	public function getPriceFromCountryCodeAndWeight( string $countryCode, int|float $weight ): float
 	{
 		$zone	= $this->getZoneFromCountryCode( $countryCode );
 		$grade	= $this->getGradeFromWeight( $weight );
@@ -34,7 +34,7 @@ class Logic_Shop_Shipping extends Logic
 			'zoneId'	=> $zone->zoneId,
 			'gradeId'	=> $grade->gradeId,
 		] );
-		return (float) $price->price;
+		return (float) ( $price->price ?? 0 );
 	}
 
 	/**
