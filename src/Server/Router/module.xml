@@ -5,7 +5,7 @@
 	<title>Server: Router</title>
 	<description><![CDATA[Redirects, rewrites or blocks requests by routes, defined in XML file or database.]]></description>
 	<category>Server</category>
-	<version>0.4</version>
+	<version>0.4.1</version>
 	<log version="0.1">Initial prototype.</log>
 	<log version="0.2">Separation to Hydrogen module.</log>
 	<log version="0.2.1">Support XML as data source.</log>
@@ -20,6 +20,7 @@
 	<log version="0.3">Count hits of routes.</log>
 	<log version="0.3.1">Do not apply routes of frontend, stored in database, on its administration.</log>
 	<log version="0.4">Add entity for routes and classes for both sources, shared with editor.</log>
+	<log version="0.4.1">Provide configured source of routes to other modules.</log>
 	<company site="https://ceusmedia.de/">Ceus Media</company>
 	<author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
 	<files>

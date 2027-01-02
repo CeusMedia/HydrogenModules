@@ -79,20 +79,6 @@ class Hook_Server_Router extends Hook
 	}
 
 	/**
-	 *	Indicates whether this application is the administration of another one, sharing its database.
-	 *	@param		Environment		$env
-	 *	@return		bool
-	 */
-	protected static function isBackend( Environment $env ): bool
-	{
-		$path	= (string) $env->getConfig()->get( 'module.resource_frontend.path' );
-		if( '' === trim( $path ) )
-			return FALSE;
-		$path	= str_starts_with( $path, '/' ) ? $path : $env->uri.$path;
-		return realpath( $path ) !== realpath( $env->uri );
-	}
-
-	/**
 	 *	@param		Environment		$env
 	 *	@return		array<int|string,Entity_Route>		Map of active routes
 	 *	@throws		RangeException		if type of source is not supported
@@ -100,14 +86,6 @@ class Hook_Server_Router extends Hook
 	 */
 	protected static function readRoutes( Environment $env ): array
 	{
-		$sourceType	= strtolower( (string) $env->getConfig()->get( 'module.server_router.source' ) );
-		if( 'database' === $sourceType && static::isBackend( $env ) )							//  routes in database are those of the frontend
-			return [];
-		$source		= match( $sourceType ){
-			'xml'		=> new Logic_Server_Router_Source_Xml(),
-			'database'	=> new Logic_Server_Router_Source_Database( $env ),
-			default		=> throw new RangeException( 'Unsupported route source type: '.$sourceType ),
-		};
-		return $source->getAll( TRUE );
+		return Logic_Server_Router::getInstance( $env )->getSource()?->getAll( TRUE ) ?? [];
 	}
 }

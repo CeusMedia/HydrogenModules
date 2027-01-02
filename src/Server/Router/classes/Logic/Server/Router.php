@@ -26,6 +26,23 @@ class Logic_Server_Router extends Logic
 	}
 
 	/**
+	 *	Returns configured source of routes of this application.
+	 *	@return		Logic_Server_Router_Source|NULL		NULL if routes in database are those of another application
+	 *	@throws		RangeException		if type of source is not supported
+	 */
+	public function getSource(): ?Logic_Server_Router_Source
+	{
+		$sourceType	= strtolower( (string) $this->env->getConfig()->get( 'module.server_router.source' ) );
+		if( 'database' === $sourceType && $this->isBackend() )									//  routes in database are those of the frontend
+			return NULL;
+		return match( $sourceType ){
+			'xml'		=> new Logic_Server_Router_Source_Xml(),
+			'database'	=> new Logic_Server_Router_Source_Database( $this->env ),
+			default		=> throw new RangeException( 'Unsupported route source type: '.$sourceType ),
+		};
+	}
+
+	/**
 	 *	Returns target of route, having placeholders of regular expression replaced.
 	 *	@param		Entity_Route	$route
 	 *	@param		string		$path
@@ -75,6 +92,19 @@ class Logic_Server_Router extends Logic
 			static fn( array $matches ): string => rawurlencode( $matches[0] ),
 			$url
 		);
+	}
+
+	/**
+	 *	Indicates whether this application is the administration of another one, sharing its database.
+	 *	@return		bool
+	 */
+	protected function isBackend(): bool
+	{
+		$path	= (string) $this->env->getConfig()->get( 'module.resource_frontend.path' );
+		if( '' === trim( $path ) )
+			return FALSE;
+		$path	= str_starts_with( $path, '/' ) ? $path : $this->env->uri.$path;
+		return realpath( $path ) !== realpath( $this->env->uri );
 	}
 
 	/**
