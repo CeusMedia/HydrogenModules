@@ -1,4 +1,4 @@
-<%?words.heading%>
+<%?words.mail-customer-not-payed.heading%>
 
 Unfortunately, the payment of your order has failed.
 Therefore the order has been cancelled.

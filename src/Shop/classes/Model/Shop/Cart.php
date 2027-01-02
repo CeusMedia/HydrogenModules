@@ -330,7 +330,7 @@ class Model_Shop_Cart
 		}
 
 		//  --  SHIPPING  --  //
-		if( $this->env->getModules()->has( 'Shop_Payment' ) ){
+		if( $this->env->getModules()->has( 'Resource_Shop_Shipping' ) ){
 			$shipping	= $logicShop->getOrderShipping( $orderId );
 			$price		+= $shipping->price;
 			$priceTaxed	+= $shipping->priceTaxed;

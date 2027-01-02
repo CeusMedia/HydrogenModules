@@ -166,9 +166,7 @@ class Controller_Shop extends Controller
 				$this->restart( 'customer', TRUE );
 		}
 		if( $this->request->getMethod()->is( 'POST' ) && $this->request->has( 'save' ) ){
-			$orderId	= $this->modelCart->get( 'orderId' );
-			if( NULL === $orderId )
-				$orderId	= $this->modelCart->saveOrder();
+			$orderId	= $this->modelCart->saveOrder();					//  also update existing order, since address can have been changed
 			$order		= $this->logic->getOrder( $orderId, TRUE );
 			$this->startPaymentIfNeeded( $order );						//  will redirect into payment flow
 			$this->logic->setOrderStatus( $orderId, Model_Shop_Order::STATUS_PAYED );
@@ -267,12 +265,14 @@ class Controller_Shop extends Controller
 		$address	= $this->logic->getBillingAddressFromCart();
 
 		$priceShipping	= .0;
-		if( $this->env->getModules()->has( 'Shop_Shipping' ) ){
+		if( $this->env->getModules()->has( 'Resource_Shop_Shipping' ) ){
 			$weight	= 0;
 			foreach( $this->modelCart->get( 'positions' ) as $position )
 				$weight	+= $position->article->weight->all;
 			$logicShipping	= new Logic_Shop_Shipping( $this->env );
-			$priceShipping	= $logicShipping->getPriceFromCountryCodeAndWeight( $this->logic->getDeliveryAddressFromCart()->country, $weight );
+			$deliveryAddress	= $this->logic->getDeliveryAddressFromCart();
+			if( $deliveryAddress )
+				$priceShipping	= $logicShipping->getPriceFromCountryCodeAndWeight( $deliveryAddress->country, $weight );
 		}
 
 		$price	= $this->cartTotal + $priceShipping;
@@ -438,7 +438,7 @@ class Controller_Shop extends Controller
 
 	protected function calculateCharges(): float
 	{
-		if( !$this->env->getModules()->has( 'Shop_Shipping' ) )
+		if( !$this->env->getModules()->has( 'Resource_Shop_Shipping' ) )
 			return 0;
 //		$customer	= $this->session->get( 'shop_order_customer', TRUE );
 

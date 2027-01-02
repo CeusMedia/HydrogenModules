@@ -1,4 +1,4 @@
-<%?words.heading%>
+<%?words.mail-customer-not-payed.heading%>
 
 Leider ist die Bezahlung Ihrer Bestellung fehlgeschlagen.
 Die Bestellung wurde daher abgebrochen.

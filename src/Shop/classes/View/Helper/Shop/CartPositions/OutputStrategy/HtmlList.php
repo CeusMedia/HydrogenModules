@@ -20,7 +20,7 @@ class View_Helper_Shop_CartPositions_OutputStrategy_HtmlList extends View_Helper
 
 		$footRows		= [];
 		$priceShipping	= $this->enqueueShippingHtmlRowAndReturnPrice( $footRows, $taxes, $words, $totalWeight );
-		$pricePayment	= $this->enqueuePaymentHtmlRowAndReturnPrice( $footRows, $taxes, $words, $totalPrice );
+		$pricePayment	= $this->enqueuePaymentHtmlRowAndReturnPrice( $footRows, $taxes, $words, $totalPrice + $priceShipping );
 		$priceTaxes		= $this->enqueueTaxesHtmlRowAndReturnPrice( $footRows, $taxes, $words, $totalTax );
 
 		$priceTotal		= $totalPrice + $priceShipping + $pricePayment;

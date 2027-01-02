@@ -71,53 +71,17 @@ class Logic_Shop_Payment_PaypalOauth
 			$this->getAccessToken();
 
 		$logicShop		= new Logic_Shop( $this->env );
-		$logicBridge	= new Logic_ShopBridge( $this->env );
 
 		$order			= $logicShop->getOrder( $orderId, TRUE );
 		if( NULL === $order )
 			throw new DomainException( 'Order not found' );
 		$customerAccount	= $logicShop->getAccountCustomer( $order->userId );
-		$billingAddress		= $customerAccount->addressBilling;
 		$deliveryAddress	= $customerAccount->addressDelivery;
 
-		$totalPrice	= 0;
-		$totalTax	= 0;
-		$items		= [];
-
-		/** @var Entity_Shop_Order_Position $position */
-		foreach( $order->positions as $position ){
-			$article	= $logicBridge->getArticle( $position->bridgeId, $position->articleId, $position->quantity );
-			$taxedPrice	= (float) $article->price->one + (float) $article->tax->one;
-			$items[]	= [
-				"name"			=> $article->title,
-				"description"	=> $article->description,
-				"unit_amount"	=> [
-					"currency_code"	=> $position->currency,
-					"value"			=> number_format( $taxedPrice, 2, '.', '' )
-				],
-				"quantity"		=> (string) $position->quantity
-			];
-			$totalPrice	+= $article->price->all;
-			$totalTax	+= $article->tax->all;
-		}
-
-		$totalTaxedPrice			= $totalPrice + $totalTax;
-		$totalTaxedPriceFormatted	= number_format( $totalTaxedPrice, 2, '.', '' );
+		$purchaseUnit	= $this->getPurchaseUnit( $order );
 		$data = [
 			'intent'	=> 'CAPTURE',
-			'purchase_units'	=> [[
-				'amount'	=> [
-					'currency_code'	=> 'EUR',
-					'value'			=> $totalTaxedPriceFormatted,
-					'breakdown'		=> [
-						'item_total'		=> [
-							'currency_code'	=> 'EUR',
-							'value'			=> $totalTaxedPriceFormatted
-						]
-					]
-				],
-				'items'	=> $items
-			] ],
+			'purchase_units'	=> [$purchaseUnit],
 			'application_context'	=> [
 				'return_url'	=> $this->env->url.'shop/payment/paypal/authorized',
 				'cancel_url'	=> $this->env->url.'shop/payment/paypal/cancelled'
@@ -128,7 +92,7 @@ class Logic_Shop_Payment_PaypalOauth
 			'orderId'	=> $orderId,
 			'token'		=> '',
 			'status'	=> 0,
-			'amount'	=> $totalPrice + $totalTax,
+			'amount'	=> $purchaseUnit['amount']['value'],
 			'email'		=> $deliveryAddress->email,
 			'firstname'	=> $deliveryAddress->firstname,
 			'lastname'	=> $deliveryAddress->surname,
@@ -335,6 +299,51 @@ class Logic_Shop_Payment_PaypalOauth
 			'payer_name'    => ($payer->name->given_name ?? '') . ' ' . ($payer->name->surname ?? ''),
 			'create_time'   => $capture->create_time ?? null,
 			'update_time'   => $capture->update_time ?? null,
+		];
+	}
+
+	/**
+	 *	Returns items and amount of order, having the same total as the order in shop.
+	 *	PayPal refuses orders if amount is not the sum of its parts.
+	 *	@param		object		$order		Order with positions, shipping and payment
+	 *	@return		array
+	 *	@throws		\Psr\SimpleCache\InvalidArgumentException
+	 */
+	protected function getPurchaseUnit( object $order ): array
+	{
+		$taxIncluded	= $this->env->getConfig()->get( 'module.resource_shop.tax.included' );
+		$logicBridge	= new Logic_ShopBridge( $this->env );
+		$getAmount		= static fn( float $value ): array => [
+			'currency_code'	=> 'EUR',
+			'value'			=> number_format( $value, 2, '.', '' ),
+		];
+
+		$items		= [];
+		$itemTotal	= .0;
+		/** @var Entity_Shop_Order_Position $position */
+		foreach( $order->positions as $position ){
+			$article	= $logicBridge->getArticle( $position->bridgeId, $position->articleId, $position->quantity );
+			$price		= (float) $article->price->one + ( $taxIncluded ? 0 : (float) $article->tax->one );
+			$price		= round( $price, 2 );
+			$itemTotal	+= $price * $position->quantity;
+			$items[]	= [
+				'name'			=> $article->title,
+				'description'	=> $article->description,
+				'unit_amount'	=> $getAmount( $price ),
+				'quantity'		=> (string) $position->quantity,
+			];
+		}
+		$shipping	= round( (float) ( $order->shipping->priceTaxed ?? 0 ), 2 );
+		$handling	= round( (float) ( $order->payment->priceTaxed ?? 0 ), 2 );
+		return [
+			'amount'	=> $getAmount( $itemTotal + $shipping + $handling ) + [
+				'breakdown'	=> [
+					'item_total'	=> $getAmount( $itemTotal ),
+					'shipping'		=> $getAmount( $shipping ),
+					'handling'		=> $getAmount( $handling ),
+				],
+			],
+			'items'		=> $items,
 		];
 	}
 }

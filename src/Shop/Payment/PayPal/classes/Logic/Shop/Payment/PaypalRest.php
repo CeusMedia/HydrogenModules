@@ -159,6 +159,8 @@ class Logic_Shop_Payment_PaypalRest
 
 		if( isset( $order->shipping ) )
 			$shipping	= $order->shipping->priceTaxed;
+		if( isset( $order->payment ) )
+			$handling	= $order->payment->priceTaxed;
 
 		$data	= [
 			'SUBJECT'		=> $subject,

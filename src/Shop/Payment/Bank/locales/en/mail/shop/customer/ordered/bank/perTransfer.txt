@@ -7,7 +7,7 @@ Please transfer the amount to the following account:
                   IBAN:  <%?module.shop_payment_bank.bank.iban%>
                    BIC:  <%?module.shop_payment_bank.bank.bic%>
                   Bank:  <%?module.shop_payment_bank.bank.name%>
-          Order number:  <%?module.shop_payment_bank.bank.name%>
+          Order number:  <%?order.orderId%>
 
 The invoice will be enclosed with the goods.
 ------------------------------------------------------------------------------

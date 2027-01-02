@@ -7,7 +7,7 @@ Bitte überweisen Sie den Betrag an das folgende Konto:
                   IBAN:  <%?module.shop_payment_bank.bank.iban%>
                    BIC:  <%?module.shop_payment_bank.bank.bic%>
                   Bank:  <%?module.shop_payment_bank.bank.name%>
-         Bestellnummer:  <%?module.shop_payment_bank.bank.name%>
+         Bestellnummer:  <%?order.orderId%>
 
 Die Rechnung wird der Ware beliegen.
 ------------------------------------------------------------------------------

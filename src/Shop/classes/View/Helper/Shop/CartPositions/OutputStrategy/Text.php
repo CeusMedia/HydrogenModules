@@ -47,7 +47,7 @@ class View_Helper_Shop_CartPositions_OutputStrategy_Text extends View_Helper_Sho
 			$helperText->fit( $this->formatPrice( $totalTax, TRUE, FALSE ), 10, 0 ),
 		] );
 
-		if( $this->env->getModules()->has( 'Shop_Shipping' ) ){
+		if( $this->env->getModules()->has( 'Resource_Shop_Shipping' ) ){
 			$logicShipping	= new Logic_Shop_Shipping( $this->env );
 			if( $this->deliveryAddress ){
 				$priceShipping	= $logicShipping->getPriceFromCountryCodeAndWeight(

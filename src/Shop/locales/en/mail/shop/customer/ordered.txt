@@ -1,4 +1,4 @@
-<%?words.heading%>
+<%?words.mail-customer-ordered.heading%>
 
 We will do our best to process your order quickly so that the goods can be delivered to you within the next few days.
 We will inform you in good time about any delivery delays.
@@ -22,3 +22,4 @@ We will inform you in good time about any delivery delays.
 ==============================================================================
 <%?addressBilling%>
 ------------------------------------------------------------------------------
+<%?panelBottom%>

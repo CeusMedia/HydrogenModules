@@ -1,4 +1,4 @@
-<%?words.heading%>
+<%?words.mail-customer-payed.heading%>
 
 We have gratefully received the payment and will now send the goods to the delivery address.
 We will inform you in good time about any delivery delays.

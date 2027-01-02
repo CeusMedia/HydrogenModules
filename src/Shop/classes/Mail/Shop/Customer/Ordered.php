@@ -19,6 +19,25 @@ class Mail_Shop_Customer_Ordered extends Mail_Shop_Abstract
 	}
 
 	/**
+	 *	Extends template data by optional content for the bottom of the mail, like legal notices.
+	 *	To be provided by app modules as locale files mail/shop/customer/ordered.bottom.(html|txt).
+	 *	@param		int			$outputFormat
+	 *	@return		array
+	 *	@throws		\Psr\SimpleCache\InvalidArgumentException
+	 *	@throws		ReflectionException
+	 */
+	protected function getContentTemplateData( int $outputFormat ): array
+	{
+		$data		= parent::getContentTemplateData( $outputFormat );
+		$extension	= View_Helper_Shop_CartPositions::OUTPUT_HTML === $outputFormat ? 'html' : 'txt';
+		$fileBottom	= 'mail/shop/customer/ordered.bottom.'.$extension;
+		$data['panelBottom']	= '';
+		if( file_exists( $this->env->getLanguage()->getLanguagePath().$fileBottom ) )
+			$data['panelBottom']	= $this->loadContentFile( $fileBottom, $data );
+		return $data;
+	}
+
+	/**
 	 *	Renders content of HTML Mail.
 	 *	@return		string
 	 *	@throws		RuntimeException		if collecting data for template or rendering failed

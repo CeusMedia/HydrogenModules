@@ -1,4 +1,4 @@
-<%?words.heading%>
+<%?words.mail-customer-payed.heading%>
 
 Wir haben den Betrag dankend erhalten und senden die Ware nun an die Lieferadresse.
 Über Lieferverzögerungen werden wir Sie rechtzeitig informieren.
