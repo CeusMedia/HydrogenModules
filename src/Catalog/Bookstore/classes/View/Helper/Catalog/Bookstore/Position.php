@@ -32,6 +32,8 @@ class View_Helper_Catalog_Bookstore_Position
 	public function renderFromArticle( object $article ): string
 	{
 		$category	= $this->logic->getCategoryOfArticle( $article->articleId );
+		if( !$category->categoryId )																//  article is not related to a category
+			return $this->renderList( [] );
 		$list	= [$category];
 		while( $category->parentId ){
 			$category	= $this->logic->getCategory( $category->parentId );

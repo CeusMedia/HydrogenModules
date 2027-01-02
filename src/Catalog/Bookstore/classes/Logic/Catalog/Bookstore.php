@@ -419,7 +419,9 @@ class Logic_Catalog_Bookstore extends Logic
 	public function getCategoryOfArticle( int|string $articleId ): object
 	{
 		$relation	= $this->modelArticleCategory->getByIndex( 'articleId', $articleId );
-		$category			= $this->modelCategory->get( $relation->categoryId );
+		$category	= $relation ? $this->modelCategory->get( $relation->categoryId ) : NULL;
+		if( !$category )																			//  article is not related to an existing category
+			return (object) ['categoryId' => 0, 'volume' => $relation->volume ?? NULL];
 		$category->volume	= $relation->volume;
 //		$article->volume	= $relation->volume;
 		return $category;
