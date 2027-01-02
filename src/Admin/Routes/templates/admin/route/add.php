@@ -1,6 +1,5 @@
 <?php
 
-use CeusMedia\Common\Net\HTTP\Status as HttpStatus;
 use CeusMedia\Common\UI\HTML\Elements as HtmlElements;
 use CeusMedia\Common\UI\HTML\Tag as HtmlTag;
 use CeusMedia\HydrogenFramework\Environment\Web;
@@ -9,7 +8,9 @@ use CeusMedia\HydrogenFramework\View;
 /** @var Web $env */
 /** @var View $view */
 /** @var array<array<string,string>> $words */
-/** @var object $data */
+/** @var Entity_Route $data */
+/** @var string $token */
+/** @var int $page */
 
 $iconCancel		= HtmlTag::create( 'i', '', ['class' => "fa fa-fw fa-arrow-left"] );
 $iconList		= HtmlTag::create( 'i', '', ['class' => "fa fa-fw fa-list"] );
@@ -18,18 +19,16 @@ $iconSave		= HtmlTag::create( 'i', '', ['class' => "fa fa-fw fa-check"] );
 $w			= (object) $words['add'];
 
 $optStatus	= $words['status'];
-$optStatus	= HtmlElements::Options( $optStatus, @$data->status );
+$optStatus	= HtmlElements::Options( $optStatus, $data->status );
 
 $optRegex	= $words['regex'];
-$optRegex	= HtmlElements::Options( $optRegex, @$data->regex );
+$optRegex	= HtmlElements::Options( $optRegex, $data->regex );
 
-$optCode	= [];
-foreach( View_Admin_Route::$availableHttpCodes as $httpCode )
-	$optCode[$httpCode]	= $httpCode.' '.HttpStatus::getText( $httpCode );
-$optCode	= HtmlElements::Options( $optCode, @$data->code );
+$optCode	= View_Admin_Route::getCodeOptions();
+$optCode	= HtmlElements::Options( $optCode, $data->code ?: 301 );
 
 $buttonsCancel	= HtmlTag::create( 'a', $iconList.'&nbsp;'.$w->buttonList, [
-	'href'		=> './admin/route',
+	'href'		=> './admin/route'.( $page > 0 ? '/'.$page : '' ),
 	'class'		=> 'btn',
 ] );
 $buttonsSave	= HtmlTag::create( 'button', $iconSave.'&nbsp;'.$w->buttonSave, [
@@ -42,10 +41,11 @@ return '<div class="content-panel">
 	<h3>'.$w->heading.'</h3>
 	<div class="content-panel-inner">
 		<form action="./admin/route/add" method="post">
+			<input type="hidden" name="token" value="'.$token.'"/>
 			<div class="row-fluid">
 				<div class="span9">
 					<label for="input_title">'.$w->labelTitle.'</label>
-					<input type="text" name="title" id="input_title" class="span12" required="required" value="'.htmlentities( @$data->title, ENT_QUOTES, 'UTF-8' ).'"/>
+					<input type="text" name="title" id="input_title" class="span12" value="'.htmlentities( $data->title, ENT_QUOTES, 'UTF-8' ).'"/>
 				</div>
 				<div class="span3">
 					<label for="input_status">'.$w->labelStatus.'</label>
@@ -59,7 +59,7 @@ return '<div class="content-panel">
 				</div>
 				<div class="span9">
 					<label for="input_source">'.$w->labelSource.'</label>
-					<input type="text" name="source" id="input_source" class="span12" value="'.htmlentities( @$data->source, ENT_QUOTES, 'UTF-8' ).'"/>
+					<input type="text" name="source" id="input_source" class="span12" value="'.htmlentities( $data->source, ENT_QUOTES, 'UTF-8' ).'"/>
 				</div>
 			</div>
 			<div class="row-fluid">
@@ -69,9 +69,10 @@ return '<div class="content-panel">
 				</div>
 				<div class="span9">
 					<label for="input_target">'.$w->labelTarget.'</label>
-					<input type="text" name="target" id="input_target" class="span12" value="'.htmlentities( @$data->target, ENT_QUOTES, 'UTF-8' ).'"/>
+					<input type="text" name="target" id="input_target" class="span12" value="'.htmlentities( $data->target, ENT_QUOTES, 'UTF-8' ).'"/>
 				</div>
 			</div>
+			'.View_Admin_Route::renderRequestFields( $data, $words ).'
 			<div class="buttonbar">
 				'.$buttonsCancel.'
 				'.$buttonsSave.'

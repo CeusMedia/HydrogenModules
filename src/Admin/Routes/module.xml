@@ -5,7 +5,7 @@
 	<title>Admin: Routes</title>
 	<description><![CDATA[Editor for frontend routes.]]></description>
 	<category>Administration</category>
-	<version>0.2.5</version>
+	<version>0.5.1</version>
 	<log version="0.1">Initial prototype.</log>
 	<log version="0.2">Separation to Hydrogen module.</log>
 	<log version="0.2.1">Support database management.</log>
@@ -13,21 +13,32 @@
 	<log version="0.2.3">Prefill HTTP status codes.</log>
 	<log version="0.2.4">Add relation to module Server:Router.</log>
 	<log version="0.2.5">Extract hard-coded texts to locales (de, en).</log>
+	<log version="0.2.6">Keep comments, attributes and equal sources in XML file, validate input, escape output and protect changes.</log>
+	<log version="0.3">Add filter, route test and fields for HTTP methods and AJAX.</log>
+	<log version="0.4">Show hits of routes and filter by them.</log>
+	<log version="0.4.1">Add pagination and use compact table.</log>
+	<log version="0.5">Add migration of routes from XML file to database.</log>
+	<log version="0.5.1">Use route entity and sources of module Server:Router (0.4 or above).</log>
 	<company site="https://ceusmedia.de/">Ceus Media</company>
 	<author email="christian.wuerker@ceusmedia.de">Christian W&#xFC;rker</author>
 	<license source="https://www.gnu.org/licenses/gpl-3.0.txt">GPL 3</license>
 	<files>
 		<class>Controller/Admin/Route.php</class>
+		<class>Logic/Admin/Route.php</class>
 		<class>View/Admin/Route.php</class>
 		<template>admin/route/add.php</template>
 		<template>admin/route/edit.php</template>
 		<template>admin/route/index.php</template>
+		<template>admin/route/index.filter.php</template>
+		<template>admin/route/index.test.php</template>
+		<template>admin/route/migrate.php</template>
 		<locale>de/admin/route.ini</locale>
 		<locale>en/admin/route.ini</locale>
 	</files>
 	<link access="acl" xml:lang="de" rank="95" path="admin/route">Routen</link>
 	<link access="acl" xml:lang="en" rank="95" path="admin/route">Routes</link>
 	<relations>
+		<needs type="module">Resource_Frontend</needs>
 		<needs type="module">Server_Router</needs>
 	</relations>
 </module>
