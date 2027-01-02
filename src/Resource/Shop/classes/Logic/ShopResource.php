@@ -210,34 +210,20 @@ class Logic_ShopResource extends Logic
 	 */
 	public function getOrderShipping( int|string $orderId ): object
 	{
-		$taxIncluded	= $this->env->getConfig()->get( 'module.resource_shop.tax.included' );
-		$facts			= (object) [
-			'price'			=> .0,
-			'tax'			=> .0,
-			'priceTaxed'	=> .0,
-			'taxRate'		=> $this->env->getConfig()->get( 'module.resource_shop.tax.percent', 19 ),
-		];
 		if( !$this->useShipping )
-			return $facts;
+			return $this->getChargeFacts( .0 );
 
 		$customer		= $this->getOrderCustomer( $orderId );
-		if( NULL !== $customer->addressDelivery ){
-			$weight			= 0;
-			$positions		= $this->getOrderPositions( $orderId, TRUE );
-			foreach( $positions as $position )
-				$weight	+= $position->article->weight->all;
-			$facts->price	= $this->logicShipping->getPriceFromCountryCodeAndWeight(
-				$customer->addressDelivery->country,
-				$weight
-			);
-			$facts->tax			= $facts->price * ( $facts->taxRate / 100 );
-			$facts->priceTaxed	= $facts->price + $facts->tax;
-			if( $taxIncluded ){
-				$facts->priceTaxed	= $facts->price;
-				$facts->price		-= $facts->tax;
-			}
-		}
-		return $facts;
+		if( !$customer->addressDelivery )
+			return $this->getChargeFacts( .0 );
+
+		$weight			= 0;
+		foreach( $this->getOrderPositions( $orderId, TRUE ) as $position )
+			$weight	+= $position->article->weight->all;
+		return $this->getChargeFacts( $this->logicShipping->getPriceFromCountryCodeAndWeight(
+			(string) $customer->addressDelivery->country,
+			$weight
+		) );
 	}
 
 	/**
@@ -245,47 +231,19 @@ class Logic_ShopResource extends Logic
 	 */
 	public function getOrderPaymentFees( int|string $orderId ): object
 	{
-		$facts			= (object) [
-			'price'			=> .0,
-			'tax'			=> .0,
-			'priceTaxed'	=> .0,
-			'taxRate'		=> $this->env->getConfig()->get( 'module.resource_shop.tax.percent', 19 ),
-		];
 		if( !$this->usePayment )
-			return $facts;
+			return $this->getChargeFacts( .0 );
 
 		$taxIncluded	= $this->env->getConfig()->get( 'module.resource_shop.tax.included' );
-
-	//	$order	= $this->getOrder( $orderId );
-
-//		$price		= .0;
-		$priceTaxed	= .0;
-//		$tax		= .0;
-
-		$positions	= $this->getOrderPositions( $orderId, TRUE );
-		foreach( $positions as $position ){
-//			$price		+= $position->article->price->all;
-			$priceTaxed	+= $position->article->price->all + $position->article->tax->all;
-//			$tax		+= $position->article->tax->all;
-		}
-
-		if( $this->useShipping ){
-			$shipping	= $this->getOrderShipping( $orderId );
-//			$price		+= $shipping->price;
-			$priceTaxed	+= $shipping->priceTaxed;
-//			$tax		+= $shipping->tax;
+		$priceTaxed		= $this->getOrderShipping( $orderId )->priceTaxed;
+		foreach( $this->getOrderPositions( $orderId, TRUE ) as $position ){
+			$priceTaxed	+= $position->article->price->all;
+			if( !$taxIncluded )
+				$priceTaxed	+= $position->article->tax->all;
 		}
 
 		$backend	= $this->getOrder( $orderId )->paymentMethod;
-		$facts->price		= $this->logicPayment->getPrice( $priceTaxed, $backend, 'DE' );
-		$facts->tax			= $facts->price * ( $facts->taxRate / 100 );
-		$facts->priceTaxed	= $facts->price + $facts->tax;
-		if( $taxIncluded ){
-			$facts->priceTaxed	= $facts->price;
-			$facts->price		-= $facts->tax;
-		}
-
-		return $facts;
+		return $this->getChargeFacts( (float) $this->logicPayment->getPrice( $priceTaxed, $backend, 'DE' ) );
 	}
 
 	/**
@@ -480,7 +438,7 @@ class Logic_ShopResource extends Logic
 		$this->modelAddress			= new Model_Address( $this->env );
 		$this->modelOrder			= new Model_Shop_Order( $this->env );
 		$this->modelOrderPosition	= new Model_Shop_Order_Position( $this->env );
-		if( $this->env->getModules()->has( 'Shop_Shipping' ) ){
+		if( $this->env->getModules()->has( 'Resource_Shop_Shipping' ) ){
 			$this->useShipping		= TRUE;
 			$this->logicShipping	= new Logic_Shop_Shipping( $this->env );
 		}
@@ -488,6 +446,25 @@ class Logic_ShopResource extends Logic
 			$this->usePayment		= TRUE;
 			$this->logicPayment		= new Logic_Shop_Payment( $this->env );
 		}
+	}
+
+	/**
+	 *	Returns net price, tax and gross price of a charge, like shipping costs or payment fees.
+	 *	@param		float		$amount		Gross price if prices are including taxes by configuration, otherwise net price
+	 *	@return		object{price: float, tax: float, priceTaxed: float, taxRate: int|float}
+	 */
+	protected function getChargeFacts( float $amount ): object
+	{
+		$config		= $this->env->getConfig();
+		$taxRate	= $config->get( 'module.resource_shop.tax.percent', 19 );
+		$isIncluded	= (bool) $config->get( 'module.resource_shop.tax.included' );
+		$tax		= $amount * $taxRate / ( $isIncluded ? 100 + $taxRate : 100 );
+		return (object) [
+			'price'			=> $isIncluded ? $amount - $tax : $amount,
+			'tax'			=> $tax,
+			'priceTaxed'	=> $isIncluded ? $amount : $amount + $tax,
+			'taxRate'		=> $taxRate,
+		];
 	}
 
 	/**
