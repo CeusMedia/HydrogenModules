@@ -108,6 +108,13 @@ class Controller_Manage_Job_Schedule extends Controller
 
 	public function remove( int|string $jobScheduleId ): void
 	{
+		if( !$this->modelSchedule->get( $jobScheduleId ) )
+			$this->env->getMessenger()->noteError( $this->getWords( 'msg' )['errorInvalidId'] );
+		else{
+			$this->modelSchedule->remove( $jobScheduleId );
+			$this->env->getMessenger()->noteSuccess( $this->getWords( 'msg' )['successRemoved'] );
+		}
+		$this->restart( NULL, TRUE );
 	}
 
 	/**

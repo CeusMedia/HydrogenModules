@@ -135,6 +135,7 @@ return HtmlTag::create( 'div', array(
 				HtmlTag::create( 'a', $iconRemove.'&nbsp;'.$w->buttonRemove, [
 					'href'	=> './manage/shop/special/remove/'.$special->shopSpecialId,
 					'class'	=> 'btn btn-danger',
+					'onclick'	=> 'return confirm('.htmlspecialchars( json_encode( $w->confirmRemove ), ENT_QUOTES, 'UTF-8' ).');',
 				] ) ,
 			) ), ['class' => 'buttonbar'] ),
 		), [

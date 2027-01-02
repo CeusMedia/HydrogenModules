@@ -45,7 +45,7 @@ switch( (int) $item->type){
 		$format	= 'cron-month';
 		$parts	= preg_split( '/\s+/', $item->expression );
 		$format	= 'cron-month';
-		if( isset( $parts[4] ) && $parts[4] === '*' && $parts[3] !== '*' )
+		if( isset( $parts[4] ) && $parts[4] !== '*' )
 			$format	= 'cron-week';
 		break;
 }

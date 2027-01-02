@@ -95,6 +95,17 @@ class Controller_Manage_Shop_Special extends Controller
 	{
 	}
 
+	public function remove( string $specialId ): void
+	{
+		if( !$this->checkId( $specialId, FALSE ) )
+			$this->messenger->noteError( $this->getWords( 'msg' )['errorIdInvalid'] );
+		else{
+			$this->modelSpecial->remove( $specialId );
+			$this->messenger->noteSuccess( $this->getWords( 'msg' )['successRemoved'] );
+		}
+		$this->restart( NULL, TRUE );
+	}
+
 	public function removeStyleFile( $specialId, $nr ): void
 	{
 		if( !( $special = $this->checkId( $specialId, FALSE ) ) ){

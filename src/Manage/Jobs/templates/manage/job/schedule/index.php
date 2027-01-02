@@ -8,7 +8,6 @@ use Lorisleiva\CronTranslator\CronTranslator;
 /** @var array $words */
 /** @var array<Entity_Job_Schedule> $scheduledJobs */
 
-$iconView		= HtmlTag::create( 'i', '', ['class' => 'fa fa-fw fa-eye'] );
 $iconEdit		= HtmlTag::create( 'i', '', ['class' => 'fa fa-fw fa-pencil'] );
 $iconActivate	= HtmlTag::create( 'i', '', ['class' => 'fa fa-fw fa-toggle-on'] );
 $iconDeactivate	= HtmlTag::create( 'i', '', ['class' => 'fa fa-fw fa-toggle-off'] );
@@ -28,11 +27,6 @@ if( $scheduledJobs ){
 	$rows	= [];
 
 	foreach( $scheduledJobs as $item ){
-		$buttonView		= HtmlTag::create( 'a', $iconView, [
-			'href'		=> './manage/job/schedule/view/'.$item->jobScheduleId,
-			'class'		=> 'btn btn-info btn-small',
-			'title'		=> $words['index']['buttonView'],
-		] );
 		$buttonEdit		= HtmlTag::create( 'a', $iconEdit, [
 			'href'		=> './manage/job/schedule/edit/'.$item->jobScheduleId,
 			'class'		=> 'btn not-btn-info btn-small',
@@ -56,7 +50,6 @@ if( $scheduledJobs ){
 			 ] );
 
 		$buttons	= HtmlTag::create( 'div', [
-			$buttonView,
 			$buttonEdit,
 			$buttonStatus,
 			$buttonRemove

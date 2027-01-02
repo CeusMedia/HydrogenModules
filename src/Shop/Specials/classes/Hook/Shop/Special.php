@@ -5,7 +5,12 @@ use CeusMedia\HydrogenFramework\Hook;
 
 class Hook_Shop_Special extends Hook
 {
+	/**	@var	string[]	ACTIONS_ARTICLE		Actions of catalog controllers showing a single article */
+	protected const ACTIONS_ARTICLE	= ['article', 'image'];
+
 	public static $articleId		= 0;
+
+	protected static int $bridgeId	= 0;
 
 	/**
 	 *	...
@@ -26,12 +31,13 @@ class Hook_Shop_Special extends Hook
 		] );
 		if( !$bridge )
 			return;
-//		if( $request->get( '__action' ) !== 'article' )
-//			return;
+		if( !in_array( $request->get( '__action' ), self::ACTIONS_ARTICLE, TRUE ) )				//  IDs of authors, categories etc. are no article IDs
+			return;
 		$_arguments = $request->get( '__arguments' );
 		if( !is_array( $_arguments ) || 0 === count( $_arguments ) )
 			return;
-		static::$articleId = (int) $_arguments[0];
+		static::$articleId	= (int) $_arguments[0];
+		static::$bridgeId	= (int) $bridge->bridgeId;
 	}
 
 	/**
@@ -50,7 +56,10 @@ class Hook_Shop_Special extends Hook
 		if( !static::isSpecial() )
 			return;
 		$model		= new Model_Shop_Special( $env );
-		$special	= $model->getByIndices( ['articleId' => static::$articleId] );
+		$special	= $model->getByIndices( [
+			'bridgeId'	=> static::$bridgeId,
+			'articleId'	=> static::$articleId,
+		] );
 		if( !$special )
 			return;
 
